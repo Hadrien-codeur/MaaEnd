@@ -125,7 +125,7 @@ func (a *AutoDeliveryResolveDestinationAction) Run(ctx *maa.Context, arg *maa.Cu
 			Msg("delivery destination is zipline-only but navigation is configured to walk")
 		return false
 	}
-	if err := ctx.OverridePipeline(buildDestinationNavigationOverride(dest, options.Zip)); err != nil {
+	if err := ctx.OverridePipeline(buildDestinationNavigationOverride(dest, options)); err != nil {
 		log.Error().
 			Err(err).
 			Str("component", resolveDestinationActionName).
@@ -151,9 +151,9 @@ func (a *AutoDeliveryResolveDestinationAction) Run(ctx *maa.Context, arg *maa.Cu
 		Float64("areaRunnerUpSimilarity", match.AreaRunnerUp).
 		Str("area", dest.AreaID).
 		Bool("zip", options.Zip).
-		Bool("walkOnly", dest.WalkOnly).
+		Bool("fixedZipline", options.FixedZipline).
+		Str("routeNode", selectRouteNode(dest.RouteNode, dest.ZipRouteNode, dest.FixedRouteNode, options, dest.WalkOnly)).
 		Bool("verifyName", dest.VerifyName).
-		Str("routeNode", selectRouteNode(dest.RouteNode, dest.ZipRouteNode, options.Zip, dest.WalkOnly)).
 		Str("retryRouteNode", dest.RetryRouteNode).
 		Msg("resolved delivery job destination")
 	return true
@@ -167,15 +167,12 @@ func destinationDisplayName(dest destination) string {
 	return localizedName(dest.Names, dest.ID)
 }
 
-func buildDestinationNavigationOverride(dest destination, zip bool) map[string]any {
+func buildDestinationNavigationOverride(dest destination, options navigationOptions) map[string]any {
 	override := map[string]any{
-		afterResolveDestinationNode: map[string]any{
-			"next": defaultDestinationFlow(),
-		},
 		navigateDestinationNode: map[string]any{
 			"custom_action": "SubTask",
 			"custom_action_param": map[string]any{
-				"sub": []string{selectRouteNode(dest.RouteNode, dest.ZipRouteNode, zip, dest.WalkOnly)},
+				"sub": []string{selectRouteNode(dest.RouteNode, dest.ZipRouteNode, dest.FixedRouteNode, options, dest.WalkOnly)},
 			},
 		},
 		retryNavigateDestinationNode: map[string]any{

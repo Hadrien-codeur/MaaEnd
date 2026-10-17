@@ -176,6 +176,20 @@ void ZiplineRideMachine::Begin(const ZiplineHopPlan& plan)
     EnterStage(standing ? ZiplineStage::OnTower : ZiplineStage::Mounting, now);
 }
 
+void ZiplineRideMachine::SetRelayEndpoint(const ZiplineNodeRef& endpoint)
+{
+    relay_endpoint_ = endpoint;
+    target_ = endpoint;
+    // E 接力可能耗时超过首跳的 Riding 超时；末架目标确定后重新开启独立的落地观察窗口。
+    const auto now = Clock::now();
+    last_fix_.reset();
+    miss_streak_ = 0;
+    settle_hits_ = 0;
+    unknown_deadline_.reset();
+    EnterStage(ZiplineStage::Riding, now);
+    LogInfo << "zipline/relay_endpoint" << VAR(endpoint.x) << VAR(endpoint.y);
+}
+
 StageResult ZiplineRideMachine::Tick(IZiplineObserver& observer, IZiplineActuator& actuator)
 {
     const auto now = Clock::now();
@@ -254,6 +268,7 @@ void ZiplineRideMachine::Reset()
     hop_open_ = false;
     origin_ = {};
     target_ = {};
+    relay_endpoint_.reset();
     seed_elevation_deg_ = 0.0;
     aim_bias_deg_ = 0.0;
     pitch_lowered_ = false;
@@ -335,6 +350,9 @@ std::vector<ZiplineNodeRef> ZiplineRideMachine::KnownNodes() const
     }
     known.push_back(plan_.mount);
     known.push_back(plan_.landing);
+    if (relay_endpoint_) {
+        known.push_back(*relay_endpoint_);
+    }
     known.insert(known.end(), plan_.siblings.begin(), plan_.siblings.end());
     known.insert(known.end(), discovered_towers_.begin(), discovered_towers_.end());
     for (const ZiplineHopRecord& record : ledger_) {
@@ -810,13 +828,14 @@ StageResult ZiplineRideMachine::Classify(IZiplineObserver& observer, IZiplineAct
             CommitRecord(HopOutcome::Completed, now);
             const HopCompleted done { .at = *last_fix_, .still_on_tower = plan_.chain_continues };
             if (plan_.chain_continues) {
-                parked_on_ = plan_.landing;
+                // 连滑时 reached 是整段末架，plan_.landing 仍是首发瞄准的第一架。
+                parked_on_ = reached;
                 pending_exit_ = done;
                 EnterStage(ZiplineStage::Handoff, now);
                 return Handoff(now);
             }
             // 链尾: 下索动作带出的动量沿按键那刻的朝向, 有可朝的点就先把它摆到下一段走路方向上
-            if (plan_.exit_aim) {
+            if (plan_.exit_aim && !plan_.dismount_heading) {
                 return StartExitAim(done, now);
             }
             return StartDismount(actuator, done, now);
@@ -898,6 +917,44 @@ StageResult ZiplineRideMachine::Classify(IZiplineObserver& observer, IZiplineAct
 StageResult ZiplineRideMachine::TickDismounting(const ZiplineObservation& obs, IZiplineObserver& observer, IZiplineActuator& actuator)
 {
     const auto now = obs.at;
+
+    if (dismount_presses_ == 0) {
+        if (!plan_.dismount_heading) {
+            actuator.Dismount();
+            dismount_presses_ = 1;
+            LogInfo << "zipline/dismount/press";
+        }
+        else if (obs.fix) {
+            const double residual = NaviMath::NormalizeAngle(*plan_.dismount_heading - obs.fix->angle);
+            if (std::abs(residual) <= kZiplineAimToleranceDeg) {
+                actuator.Dismount();
+                dismount_presses_ = 1;
+                LogInfo << "zipline/dismount/heading_ready" << VAR(*plan_.dismount_heading) << VAR(obs.fix->angle);
+            }
+            else {
+                const std::optional<double> issued = actuator.TurnYaw(residual);
+                if (!issued) {
+                    LogError << "zipline/dismount/heading_turn_rejected" << VAR(residual) << VAR(obs.fix->angle)
+                             << VAR(*plan_.dismount_heading);
+                    pending_exit_ = ChainAbandoned { "zipline/dismount/heading_turn_rejected" };
+                    EnterStage(ZiplineStage::Failed, now);
+                    return Handoff(now);
+                }
+                LogInfo << "zipline/dismount/turn" << VAR(residual) << VAR(*issued) << VAR(obs.fix->angle) << VAR(*plan_.dismount_heading);
+            }
+        }
+
+        if (dismount_presses_ == 0 && StageElapsedMs(now) > 2 * kZiplineDismountTimeoutMs) {
+            LogError << "zipline/dismount/heading_timeout" << VAR(StageElapsedMs(now)) << VAR(*plan_.dismount_heading);
+            pending_exit_ = ChainAbandoned { "zipline/dismount/heading_timeout" };
+            EnterStage(ZiplineStage::Failed, now);
+            return Handoff(now);
+        }
+        if (dismount_presses_ == 0) {
+            return {};
+        }
+    }
+
     if (obs.fix) {
         const bool same = dismount_stable_pos_ && DistanceWu(*obs.fix, *dismount_stable_pos_) <= kZiplineRecoveryStableRadiusWu;
         dismount_stable_hits_ = same ? dismount_stable_hits_ + 1 : 1;
@@ -933,8 +990,14 @@ StageResult ZiplineRideMachine::FailAim(IZiplineActuator& actuator, const char* 
 StageResult ZiplineRideMachine::StartDismount(IZiplineActuator& actuator, StageResult exit, Clock::time_point now)
 {
     pending_exit_ = std::move(exit);
-    actuator.Dismount();
-    dismount_presses_ = 1;
+    const bool align_heading = std::holds_alternative<HopCompleted>(pending_exit_) && plan_.dismount_heading.has_value();
+    if (align_heading) {
+        dismount_presses_ = 0;
+    }
+    else {
+        actuator.Dismount();
+        dismount_presses_ = 1;
+    }
     dismount_stable_pos_.reset();
     dismount_stable_hits_ = 0;
     EnterStage(ZiplineStage::Dismounting, now);

@@ -100,7 +100,7 @@ func (a *AutoDeliveryResolveDepotAction) Run(ctx *maa.Context, arg *maa.CustomAc
 			Msg("delivery depot is zipline-only but navigation is configured to walk")
 		return false
 	}
-	if err := ctx.OverridePipeline(buildDepotNavigationOverride(route, options.Zip)); err != nil {
+	if err := ctx.OverridePipeline(buildDepotNavigationOverride(route, options)); err != nil {
 		log.Error().
 			Err(err).
 			Str("component", resolveDepotActionName).
@@ -115,20 +115,20 @@ func (a *AutoDeliveryResolveDepotAction) Run(ctx *maa.Context, arg *maa.CustomAc
 		Str("depot", route.ID).
 		Str("areaText", areaText).
 		Str("map", route.Map).
-		Str("routeNode", selectRouteNode(route.RouteNode, route.ZipRouteNode, options.Zip, route.WalkOnly)).
+		Str("routeNode", selectRouteNode(route.RouteNode, route.ZipRouteNode, route.FixedRouteNode, options, route.WalkOnly)).
 		Str("retryRouteNode", route.RetryRouteNode).
 		Bool("zip", options.Zip).
-		Bool("walkOnly", route.WalkOnly).
+		Bool("fixedZipline", options.FixedZipline).
 		Msg("configured delivery depot navigation")
 	return true
 }
 
-func buildDepotNavigationOverride(route depot, zip bool) map[string]any {
+func buildDepotNavigationOverride(route depot, options navigationOptions) map[string]any {
 	override := map[string]any{
 		navigateDepotNode: map[string]any{
 			"custom_action": "SubTask",
 			"custom_action_param": map[string]any{
-				"sub": []string{selectRouteNode(route.RouteNode, route.ZipRouteNode, zip, route.WalkOnly)},
+				"sub": []string{selectRouteNode(route.RouteNode, route.ZipRouteNode, route.FixedRouteNode, options, route.WalkOnly)},
 			},
 		},
 		retryNavigateDepotNode: map[string]any{
@@ -145,13 +145,4 @@ func buildDepotNavigationOverride(route depot, zip bool) map[string]any {
 		}
 	}
 	return override
-}
-
-// selectRouteNode 按滑索策略挑主路线节点。walk_only 的路线在映射里就不允许用滑索变体：
-// 全局滑索规划会跳过作者录制的必经路点，用户启用滑索时也只能走普通节点。
-func selectRouteNode(routeNode string, zipRouteNode string, zip bool, walkOnly bool) string {
-	if zip && !walkOnly {
-		return zipRouteNode
-	}
-	return routeNode
 }

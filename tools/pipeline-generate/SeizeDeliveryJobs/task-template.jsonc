@@ -258,6 +258,47 @@
             ],
             "default_case": "No"
         },
+        "SeizeDeliveryJobsFixedZipline": {
+            "type": "switch",
+            "controller": [
+                "Win32-Front"
+            ],
+            "label": "$task.AutoDeliveryFixedZipline.label",
+            "description": "$task.AutoDeliveryFixedZipline.description",
+            "cases": [
+                {
+                    "name": "No",
+                    "pipeline_override": {
+                        "AutoDeliveryNavigateDepot": {
+                            "attach": {
+                                "fixed_zipline": false
+                            }
+                        },
+                        "AutoDeliveryNavigateDestination": {
+                            "attach": {
+                                "fixed_zipline": false
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Yes",
+                    "pipeline_override": {
+                        "AutoDeliveryNavigateDepot": {
+                            "attach": {
+                                "fixed_zipline": true
+                            }
+                        },
+                        "AutoDeliveryNavigateDestination": {
+                            "attach": {
+                                "fixed_zipline": true
+                            }
+                        }
+                    }
+                }
+            ],
+            "default_case": "No"
+        },
         "SeizeDeliveryJobsPostDeparturePreferZipline": {
             "type": "switch",
             "label": "$task.AutoDeliveryPreferZipline.label",
@@ -280,6 +321,7 @@
                 },
                 {
                     "name": "Yes",
+                    "option": ["SeizeDeliveryJobsFixedZipline"],
                     "pipeline_override": {
                         "AutoDeliveryNavigateDepot": {
                             "attach": {

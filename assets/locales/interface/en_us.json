@@ -1874,6 +1874,8 @@
     "task.AutoDelivery.focus.start": "🚛 Starting fully automatic delivery",
     "task.AutoDelivery.focus.start_tracking": "🚛 Starting delivery job tracking",
     "task.AutoDelivery.focus.submit_goods": "🚛 Delivering cargo",
+    "task.AutoDeliveryFixedZipline.description": "Win32 foreground only. Use fixed tower sequences for configured Wuling City and Test Area routes, with continuous riding on each configured segment. Unconfigured destinations use automatic routing. Stop if a fixed route is unavailable or fails. Disable to restore automatic zipline routing. A global zipline ban selects the walking route.",
+    "task.AutoDeliveryFixedZipline.label": "Use configured fixed zipline routes",
     "task.AutoDeliveryPreferZipline.description": "Allow navigation to use ziplines when they are powered, usable, and expected to be faster; not every route will select one.",
     "task.AutoDeliveryPreferZipline.label": "Prefer Ziplines for Delivery",
     "task.AutoDeliveryRiskAcknowledgement.description": "Automatic delivery is in beta and may cause **cargo damage, delivery failure, infinite loops**, or other unexpected situations. Please enable **global hotkeys** in the app settings so you can stop the task at any time.",

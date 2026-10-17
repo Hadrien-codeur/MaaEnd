@@ -1874,6 +1874,8 @@
     "task.AutoDelivery.focus.start": "🚛 開始全自動送貨",
     "task.AutoDelivery.focus.start_tracking": "🚛 開始追蹤送貨任務",
     "task.AutoDelivery.focus.submit_goods": "🚛 提交貨物",
+    "task.AutoDeliveryFixedZipline.description": "僅支援 Win32 前台。開啟後，已設定的武陵城與實驗園區固定路線使用固定架序，依各自設定的路段連滑；未設定終點繼續自動規劃。固定路線無法使用或執行失敗時停止。關閉後恢復一般自動滑索規劃。全域禁止滑索時改走步行路線。",
+    "task.AutoDeliveryFixedZipline.label": "使用已設定的固定滑索路線",
     "task.AutoDeliveryPreferZipline.description": "允許導航在預計更快且滑索已供電、可正常上下索時使用滑索；不保證每條路線都會選擇滑索。",
     "task.AutoDeliveryPreferZipline.label": "送貨時優先使用滑索",
     "task.AutoDeliveryRiskAcknowledgement.description": "自動送貨處於測試版，可能發生**貨物損毀、送貨失敗、死循環**等意外情況。請務必在軟體設定中開啟**全域快捷鍵**以便隨時停止任務。",

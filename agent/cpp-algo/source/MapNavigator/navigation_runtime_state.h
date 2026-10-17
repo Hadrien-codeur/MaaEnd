@@ -11,6 +11,7 @@
 #include "../Navmesh/NavmeshTypes.h"
 #include "navi_domain_types.h"
 #include "prompt_scan_profile.h"
+#include "zipline_relay_state.h"
 #include "zipline_ride_machine.h"
 
 namespace mapnavigator
@@ -508,6 +509,12 @@ struct NavigationRuntimeState
     ZiplineRecoveryState zipline_recovery;
     // 正在滑的这一跳和这趟导航每一跳的账本。账本跨越丢链和重规划, 只由 BeginNavigation 清
     ZiplineRideMachine zipline_ride;
+    std::string fixed_zipline_route;
+    bool has_fixed_departure_path = false;
+    bool fixed_departure_rejoin_requested = false;
+    ZiplineRelayCounter zipline_relay;
+    std::optional<ZiplineNodeRef> zipline_relay_endpoint;
+    size_t zipline_relay_end_index = 0;
     // 置于顶层且不参与任何 Reset: 禁区按世界坐标记录障碍, 生命周期为整趟导航, 仅由 BeginNavigation 清空。
     // 若随重规划一并清零, 下一次规划会再次穿过刚判定出障碍的位置。
     std::vector<VirtualNoGoDisc> virtual_no_go;
@@ -533,6 +540,7 @@ struct NavigationRuntimeState
         steering_rate.Reset();
         offroute.Reset();
         zipline_recovery.Reset();
+        fixed_departure_rejoin_requested = false;
         dynamic_replan_requested = false;
         nav_run_dirty = true;
     }
@@ -556,6 +564,10 @@ struct NavigationRuntimeState
         find.Reset();
         trigger.Reset();
         zipline_ride.ResetNavigation();
+        zipline_relay = {};
+        zipline_relay_endpoint.reset();
+        zipline_relay_end_index = 0;
+        fixed_departure_rejoin_requested = false;
         virtual_no_go.clear();
         progress_identity.Reset();
         global_reacquire_streak = 0;
@@ -580,6 +592,8 @@ struct NavigationRuntimeState
         bypass.Reset();
         offroute.Reset();
         zipline_recovery.Reset();
+        fixed_departure_rejoin_requested = false;
+        zipline_relay_endpoint.reset();
         find.Reset();
         global_reacquire_streak = 0;
         dynamic_replan_requested = false;

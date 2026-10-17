@@ -58,6 +58,11 @@
                     },
                     "departure_path": {
                         "$ref": "#/$defs/path"
+                    },
+                    "fixed_zipline_route": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "description": "仅 WithFixedZipline 主路线使用的固定架序 ID，不改变普通路线 walk_only 策略。"
                     }
                 }
             }
@@ -117,7 +122,26 @@
                     },
                     "retry_path": {
                         "$ref": "#/$defs/path"
+                    },
+                    "fixed_zipline_route": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "description": "仅 WithFixedZipline 主路线使用的固定架序 ID，不改变普通路线 walk_only 策略。"
+                    },
+                    "fixed_approach_path": {
+                        "$ref": "#/$defs/path"
+                    },
+                    "fixed_departure_path": {
+                        "$ref": "#/$defs/path"
                     }
+                },
+                "dependentRequired": {
+                    "fixed_approach_path": [
+                        "fixed_zipline_route"
+                    ],
+                    "fixed_departure_path": [
+                        "fixed_zipline_route"
+                    ]
                 }
             }
         }

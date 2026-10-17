@@ -30,6 +30,7 @@ type destination struct {
 	DepotID          string
 	RouteNode        string
 	ZipRouteNode     string
+	FixedRouteNode   string
 	RetryRouteNode   string
 	WalkOnly         bool
 	ZiplineOnly      bool
@@ -53,6 +54,7 @@ type generatedDepot struct {
 	RouteNode      string            `json:"route_node"`
 	ZipRouteNode   string            `json:"zip_route_node"`
 	WalkOnly       bool              `json:"walk_only"`
+	FixedRouteNode string            `json:"fixed_route_node"`
 	ZiplineOnly    bool              `json:"zipline_only"`
 	RetryRouteNode string            `json:"retry_route_node"`
 }
@@ -68,6 +70,7 @@ type generatedDestination struct {
 	RouteNode      string            `json:"route_node"`
 	ZipRouteNode   string            `json:"zip_route_node"`
 	WalkOnly       bool              `json:"walk_only"`
+	FixedRouteNode string            `json:"fixed_route_node"`
 	ZiplineOnly    bool              `json:"zipline_only"`
 	VerifyName     bool              `json:"verify_name"`
 	RetryRouteNode string            `json:"retry_route_node"`
@@ -80,6 +83,7 @@ type depot struct {
 	RouteNode      string
 	ZipRouteNode   string
 	WalkOnly       bool
+	FixedRouteNode string
 	ZiplineOnly    bool
 	RetryRouteNode string
 }
@@ -180,6 +184,7 @@ func buildDepots(generated generatedCatalog) (map[string]depot, error) {
 			RouteNode:      source.RouteNode,
 			ZipRouteNode:   source.ZipRouteNode,
 			WalkOnly:       source.WalkOnly,
+			FixedRouteNode: source.FixedRouteNode,
 			ZiplineOnly:    source.ZiplineOnly,
 			RetryRouteNode: source.RetryRouteNode,
 		}
@@ -251,6 +256,7 @@ func buildDestinations(generated generatedCatalog, depots map[string]depot) ([]a
 			DepotID:          source.DepotID,
 			RouteNode:        source.RouteNode,
 			ZipRouteNode:     source.ZipRouteNode,
+			FixedRouteNode:   source.FixedRouteNode,
 			RetryRouteNode:   source.RetryRouteNode,
 			WalkOnly:         source.WalkOnly,
 			ZiplineOnly:      source.ZiplineOnly,

@@ -383,6 +383,7 @@ std::optional<DynamicAnchor> ResolveBootstrapAnchor(const NaviParam& param, Navi
 }
 
 semantic_nodes::Context BuildSemanticContext(
+    const NaviParam& param,
     ActionWrapper* action_wrapper,
     PositionProvider* position_provider,
     NavigationSession* session,
@@ -401,6 +402,7 @@ semantic_nodes::Context BuildSemanticContext(
     ctx.position = position;
     ctx.runtime_state = runtime_state;
     ctx.maa_context = maa_context;
+    ctx.fixed_departure_path_available = !param.fixed_departure_path.empty();
     return ctx;
 }
 
@@ -486,6 +488,8 @@ bool NavigationStateMachine::Run()
 bool NavigationStateMachine::Bootstrap()
 {
     runtime_state_.BeginNavigation(std::chrono::steady_clock::now());
+    runtime_state_.fixed_zipline_route = param_.fixed_zipline_route;
+    runtime_state_.has_fixed_departure_path = !param_.fixed_departure_path.empty();
     sensitivity::BeginRun();
 
     // 线路可以关掉起步 A*：两条取锚点的路子最后都要 PlanNavmeshRoute，跳过就等于不规划起步，
@@ -548,6 +552,7 @@ bool NavigationStateMachine::TickPhase(NaviPhase phase)
         device_recovery_.ForgetObservation();
         const semantic_nodes::Result semantic_result = semantic_nodes::TickSemanticFlow(
             BuildSemanticContext(
+                param_,
                 action_wrapper_,
                 position_provider_,
                 session_,
@@ -935,8 +940,9 @@ bool NavigationStateMachine::GiveUpUnreachableZipline(const char* reason)
     LogWarn << "Zipline mount tower unreachable after repeated replans; walking instead." << VAR(reason) << VAR(approach.replans)
             << VAR(anchor->second.x) << VAR(anchor->second.y) << VAR(position_->x) << VAR(position_->y);
     runtime_state_.dynamic_replan_requested = false;
-    semantic_nodes::AbandonZipline(
+    const semantic_nodes::Result semantic_result = semantic_nodes::AbandonZipline(
         BuildSemanticContext(
+            param_,
             action_wrapper_,
             position_provider_,
             session_,
@@ -947,6 +953,9 @@ bool NavigationStateMachine::GiveUpUnreachableZipline(const char* reason)
             maa_context_),
         "zipline_unreachable",
         reason);
+    if (semantic_result.request_failure) {
+        return FailNavigation(semantic_result.failure_reason, semantic_result.failure_log_message, 0.0, 0.0, 0);
+    }
     return true;
 }
 
@@ -1001,11 +1010,13 @@ bool NavigationStateMachine::HandleZiplineRecoveryReplan()
     // 剩余展开是按「从链尾落点出发」算的, 实际未抵达该点时它与当前位置无关: 可接入点可能在另
     // 一侧, 沿途会撞上原本要用索越过的障碍。先回作者路线从当前位置重新展开, 判死的那一跳已记入
     // 账本, 规划会绕开它另选链路。
+    const bool fixed_departure_rejoin = runtime_state_.fixed_departure_rejoin_requested;
     bool rejoined = TryReplanRemainingAuthoredRoute("zipline_recovery_reexpand");
-    if (!rejoined && on_tower) {
+    if (!rejoined && !fixed_departure_rejoin && on_tower) {
         LogWarn << "Zipline recovery could not re-expand from the tower; stepping down to retry from the ground." << VAR(elapsed_ms)
                 << VAR(position_->x) << VAR(position_->y);
         semantic_nodes::LeaveZiplineTower(BuildSemanticContext(
+            param_,
             action_wrapper_,
             position_provider_,
             session_,
@@ -1018,7 +1029,7 @@ bool NavigationStateMachine::HandleZiplineRecoveryReplan()
         return true;
     }
     // 重展开失败才退回旧展开: 当前位置有可走面时, 它至少是一条经过规划的路径。
-    if (!rejoined && on_mesh) {
+    if (!rejoined && !fixed_departure_rejoin && on_mesh) {
         const std::optional<DynamicAnchor> anchor = WithPlanningPause(motion_controller_, &runtime_state_, session_, [&] {
             return ResolveReachableNavmeshAnchor(param_, session_, *position_, session_->current_node_idx(), "zipline_recovery");
         });
@@ -1037,8 +1048,9 @@ bool NavigationStateMachine::HandleZiplineRecoveryReplan()
     recovery.Reset();
     // 重展开后人还留在架子上, 就是新路线的头一跳从脚下起滑: 直接开跳, 不用再走过去按上索
     if (runtime_state_.IsZiplineMounted()) {
-        semantic_nodes::StartZiplineHop(
+        const semantic_nodes::Result semantic_result = semantic_nodes::StartZiplineHop(
             BuildSemanticContext(
+                param_,
                 action_wrapper_,
                 position_provider_,
                 session_,
@@ -1049,6 +1061,9 @@ bool NavigationStateMachine::HandleZiplineRecoveryReplan()
                 maa_context_),
             session_->CurrentWaypoint(),
             0.0);
+        if (semantic_result.request_failure) {
+            return FailNavigation(semantic_result.failure_reason, semantic_result.failure_log_message, 0.0, 0.0, 0);
+        }
         return true;
     }
     SelectPhaseForCurrentWaypoint("zipline_recovery");
@@ -1061,6 +1076,50 @@ bool NavigationStateMachine::HandleZiplineRecoveryReplan()
 // 交给走路侧的恢复。
 bool NavigationStateMachine::TryReplanRemainingAuthoredRoute(const char* reason)
 {
+    if (runtime_state_.fixed_departure_rejoin_requested) {
+        if (param_.fixed_departure_path.empty()) {
+            LogError << "Fixed departure rejoin requested without a departure path." << VAR(reason);
+            return false;
+        }
+
+        NaviParam replan_param = param_;
+        replan_param.zipline_enabled = false;
+        replan_param.fixed_zipline_route.clear();
+        replan_param.fixed_approach_path.clear();
+        replan_param.fixed_departure_path.clear();
+        replan_param.authored_path.clear();
+        replan_param.zipline_ledger.clear();
+        replan_param.path = param_.fixed_departure_path;
+
+        const auto first_movement = std::find_if(replan_param.path.begin(), replan_param.path.end(), [](const Waypoint& waypoint) {
+            return waypoint.action == ActionType::RUN || waypoint.action == ActionType::NAVMESH;
+        });
+        if (first_movement == replan_param.path.end()) {
+            LogError << "Fixed departure rejoin path has no movement anchor." << VAR(reason);
+            return false;
+        }
+        // Preserve authored movement semantics: a recorded RUN starts directly from the measured
+        // landing. Promoting it to NAVMESH can select another deck and introduce a long detour.
+        // Routes that explicitly request NAVMESH still use the normal expansion below.
+
+        std::vector<Waypoint> replanned;
+        if (!ExpandNavmeshWaypoints(replan_param, *position_, should_stop_, replanned, nullptr, &runtime_state_.virtual_no_go)
+            || replanned.empty()) {
+            LogError << "Fixed departure rejoin failed to expand from measured landing." << VAR(reason) << VAR(position_->x)
+                     << VAR(position_->y) << VAR(position_->zone_id);
+            return false;
+        }
+
+        session_->ReplaceRoute(std::move(replanned), *position_, reason);
+        runtime_state_.fixed_departure_rejoin_requested = false;
+        runtime_state_.route.Reset();
+        runtime_state_.nav_run_dirty = true;
+        runtime_state_.dynamic_replan_requested = false;
+        LogInfo << "Fixed departure path rejoined from measured landing." << VAR(reason) << VAR(position_->x) << VAR(position_->y)
+                << VAR(session_->current_path().size());
+        return true;
+    }
+
     const std::vector<Waypoint>& authored = param_.authored_path;
     if (authored.empty()) {
         return false;
@@ -1130,6 +1189,7 @@ bool NavigationStateMachine::TryReplanRemainingAuthoredRoute(const char* reason)
     // 用不上这根架子就先下来再走
     if (runtime_state_.IsZiplineMounted()) {
         const semantic_nodes::Context ctx = BuildSemanticContext(
+            param_,
             action_wrapper_,
             position_provider_,
             session_,
@@ -1314,6 +1374,7 @@ bool NavigationStateMachine::TickNavigate()
     }
 
     const semantic_nodes::Context semantic_ctx = BuildSemanticContext(
+        param_,
         action_wrapper_,
         position_provider_,
         session_,
@@ -1385,8 +1446,9 @@ bool NavigationStateMachine::TickNavigate()
         if (pinned_at.action == ActionType::ZIPLINE) {
             LogWarn << "Dwell watchdog tripped at a zipline tower; dropping the chain and walking." << VAR(runtime_state_.dwell.dwell_ms)
                     << VAR(position_->x) << VAR(position_->y);
-            semantic_nodes::AbandonZipline(
+            const semantic_nodes::Result semantic_result = semantic_nodes::AbandonZipline(
                 BuildSemanticContext(
+                    param_,
                     action_wrapper_,
                     position_provider_,
                     session_,
@@ -1397,6 +1459,9 @@ bool NavigationStateMachine::TickNavigate()
                     maa_context_),
                 "zipline_dwell_watchdog",
                 "never left the tower's dwell radius");
+            if (semantic_result.request_failure) {
+                return FailNavigation(semantic_result.failure_reason, semantic_result.failure_log_message, 0.0, 0.0, 0);
+            }
             runtime_state_.dwell.Reset();
             return true;
         }
@@ -1902,8 +1967,9 @@ bool NavigationStateMachine::TickNavigate()
                 if (waypoint.action == ActionType::ZIPLINE) {
                     LogWarn << "Recovery timed out at a zipline tower; dropping the chain and walking." << VAR(recovery_elapsed_ms)
                             << VAR(waypoint.x) << VAR(waypoint.y) << VAR(position_->x) << VAR(position_->y);
-                    semantic_nodes::AbandonZipline(
+                    const semantic_nodes::Result semantic_result = semantic_nodes::AbandonZipline(
                         BuildSemanticContext(
+                            param_,
                             action_wrapper_,
                             position_provider_,
                             session_,
@@ -1914,6 +1980,9 @@ bool NavigationStateMachine::TickNavigate()
                             maa_context_),
                         "zipline_recovery_timeout",
                         "stuck at the tower after recovery ran out");
+                    if (semantic_result.request_failure) {
+                        return FailNavigation(semantic_result.failure_reason, semantic_result.failure_log_message, 0.0, 0.0, 0);
+                    }
                     return true;
                 }
                 return FailNavigation(

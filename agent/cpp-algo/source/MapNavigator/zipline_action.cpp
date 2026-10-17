@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <optional>
 #include <string>
 #include <variant>
@@ -12,6 +13,7 @@
 #include <MaaUtils/Logger.h>
 #include <meojson/json.hpp>
 
+#include "../utils.h"
 #include "action_wrapper.h"
 #include "motion_controller.h"
 #include "navi_config.h"
@@ -29,12 +31,71 @@ namespace semantic_nodes
 namespace
 {
 
-// 跑一个 pipeline 节点, 回答这一趟里点名的那个节点认没认出来。识别不中的节点不会进这一趟的
-// 节点表, 所以「表里有且 completed」等于提示确实在屏幕上、动作也确实发了出去。
-bool RunNodeAndReportHit(MaaContext* context, const char* entry, const char* node, const std::string& pipeline_override)
+struct NodeRunResult
 {
-    const std::optional<std::vector<std::string>> completed = RunTaskForCompletedNodes(context, entry, pipeline_override);
-    return completed && std::find(completed->begin(), completed->end(), node) != completed->end();
+    bool succeeded = false;
+    bool hit = false;
+};
+
+// 跑一个 pipeline 节点, 分开回答子任务是否正常结束和点名节点是否命中。未命中时兜底出口仍可让
+// 子任务成功；只有「表里有且 completed」才表示提示确实在屏幕上、动作也确实发了出去。
+NodeRunResult RunNodeAndReportHit(MaaContext* context, const char* entry, const char* node, const std::string& pipeline_override)
+{
+    MaaTasker* tasker = MaaContextGetTasker(context);
+    if (tasker == nullptr) {
+        return {};
+    }
+    const MaaTaskId task_id = MaaContextRunTask(context, entry, pipeline_override.c_str());
+    if (task_id == MaaInvalidId) {
+        LogWarn << "Zipline subtask failed to dispatch." << VAR(entry);
+        return {};
+    }
+
+    ScopedStringBuffer entry_name;
+    MaaSize node_count = 0;
+    MaaStatus status = MaaStatus_Invalid;
+    if (entry_name.Get() == nullptr) {
+        return {};
+    }
+    // MaaContextRunTask dispatches an asynchronous subtask. Reading its detail in the
+    // same tick races the task startup and can report zero nodes even when the mount
+    // prompt is visibly present. Wait for the task to reach a terminal state before
+    // inspecting the named recognition node.
+    constexpr int kSubtaskPollLimit = 200;
+    for (int poll = 0; poll < kSubtaskPollLimit; ++poll) {
+        if (!MaaTaskerGetTaskDetail(tasker, task_id, entry_name.Get(), nullptr, &node_count, &status)) {
+            return {};
+        }
+        if (status != MaaStatus_Pending && status != MaaStatus_Running) {
+            break;
+        }
+        utils::SleepFor(10);
+    }
+    if (status == MaaStatus_Pending || status == MaaStatus_Running || node_count == 0) {
+        LogWarn << "Zipline subtask did not reach a terminal state." << VAR(entry) << VAR(status) << VAR(node_count);
+        return {};
+    }
+    std::vector<MaaNodeId> node_ids(node_count);
+    if (!MaaTaskerGetTaskDetail(tasker, task_id, entry_name.Get(), node_ids.data(), &node_count, &status)) {
+        return {};
+    }
+
+    NodeRunResult result { .succeeded = status == MaaStatus_Succeeded };
+    for (const MaaNodeId node_id : node_ids) {
+        ScopedStringBuffer node_name;
+        MaaRecoId reco_id = 0;
+        MaaActId action_id = 0;
+        MaaBool completed = 0;
+        if (node_name.Get() == nullptr || !MaaTaskerGetNodeDetail(tasker, node_id, node_name.Get(), &reco_id, &action_id, &completed)) {
+            return {};
+        }
+        const char* raw = MaaStringBufferGet(node_name.Get());
+        if (raw != nullptr && std::strcmp(raw, node) == 0) {
+            result.hit = completed != 0;
+            return result;
+        }
+    }
+    return result;
 }
 
 // 出口的 next 截断掉, 子任务跑到那儿就返回引擎; roi、动作、按键一律留在 pipeline 里。
@@ -50,7 +111,7 @@ std::string BuildMountOverride()
 // 认出架子的交互提示才按下去。认不出就是这根架子不在跟前, 这一趟不该有任何按键发出去。
 bool PressMountPrompt(MaaContext* context)
 {
-    return RunNodeAndReportHit(context, kZiplineMountEntryNode, kZiplineMountRecognitionNode, BuildMountOverride());
+    return RunNodeAndReportHit(context, kZiplineMountEntryNode, kZiplineMountRecognitionNode, BuildMountOverride()).hit;
 }
 
 std::string BuildPitchResetOverride(int units)
@@ -100,10 +161,10 @@ public:
         if (ctx_.maa_context == nullptr) {
             return MountVerdict::Unclear;
         }
-        if (RunNodeAndReportHit(ctx_.maa_context, kZiplineOnGroundEntryNode, kZiplineOnGroundNode, "{}")) {
+        if (RunNodeAndReportHit(ctx_.maa_context, kZiplineOnGroundEntryNode, kZiplineOnGroundNode, "{}").hit) {
             return MountVerdict::OnGround;
         }
-        const bool hint = RunNodeAndReportHit(ctx_.maa_context, kZiplineOnTowerHintEntryNode, kZiplineOnTowerHintNode, "{}");
+        const bool hint = RunNodeAndReportHit(ctx_.maa_context, kZiplineOnTowerHintEntryNode, kZiplineOnTowerHintNode, "{}").hit;
         return hint ? MountVerdict::OnTower : MountVerdict::Unclear;
     }
 
@@ -137,7 +198,7 @@ public:
             return false;
         }
         if (units == 0
-            || !RunNodeAndReportHit(ctx_.maa_context, kZiplinePitchResetNode, kZiplinePitchResetNode, BuildPitchResetOverride(units))) {
+            || !RunNodeAndReportHit(ctx_.maa_context, kZiplinePitchResetNode, kZiplinePitchResetNode, BuildPitchResetOverride(units)).hit) {
             LogWarn << "Zipline aim: the pitch reset task did not complete." << VAR(kZiplinePitchResetNode) << VAR(units);
             return false;
         }
@@ -229,6 +290,16 @@ Result DropChainAndRecover(const Context& ctx, const char* reason, const char* d
     return result;
 }
 
+bool CurrentHopStartsUnderfoot(const Context& ctx)
+{
+    const auto tower = ctx.runtime_state->zipline_ride.TowerUnderfoot();
+    if (!tower || !ctx.session->HasCurrentWaypoint()) {
+        return false;
+    }
+    const auto& waypoint = ctx.session->CurrentWaypoint();
+    return waypoint.zipline_hop && waypoint.zipline_hop->mount.SameTower(*tower);
+}
+
 // 一跳到了。航点只在这里推进; 落在中继架上就直接开下一跳, 链尾才下索
 Result FinishHop(const Context& ctx, const HopCompleted& done)
 {
@@ -236,8 +307,30 @@ Result FinishHop(const Context& ctx, const HopCompleted& done)
     result.consumed = true;
     result.stay_in_current_tick = true;
 
-    ctx.session->NoteCanonicalFinalGoalConsumed(ctx.session->CurrentAbsoluteNodeIndex(), done.at, "zipline_ride_complete");
-    ctx.session->AdvanceToNextWaypoint(ActionType::ZIPLINE, "zipline_ride_complete");
+    const size_t relay_end_index = ctx.runtime_state->zipline_relay_end_index;
+    if (ctx.runtime_state->zipline_relay.required > 0 && !ctx.runtime_state->zipline_relay.readyForLanding()) {
+        return AbandonZipline(ctx, "zipline_relay_landed_early", "continuous relay landed before its input budget completed");
+    }
+    if (ctx.runtime_state->zipline_relay.required > 0 && relay_end_index >= ctx.session->current_node_idx()) {
+        ctx.session->SkipPastWaypoint(relay_end_index, "zipline_relay_endpoint_confirmed");
+    }
+    else {
+        ctx.session->NoteCanonicalFinalGoalConsumed(ctx.session->CurrentAbsoluteNodeIndex(), done.at, "zipline_ride_complete");
+        ctx.session->AdvanceToNextWaypoint(ActionType::ZIPLINE, "zipline_ride_complete");
+    }
+    // 最终离索段不能覆盖尚未执行的固定滑索，即使阶段机意外提前下索也必须停止。
+    const auto& remaining_path = ctx.session->current_path();
+    const bool fixed_hops_remaining =
+        !ctx.runtime_state->fixed_zipline_route.empty()
+        && std::any_of(remaining_path.begin() + ctx.session->current_node_idx(), remaining_path.end(), [](const Waypoint& waypoint) {
+               return waypoint.action == ActionType::ZIPLINE;
+           });
+    if (fixed_hops_remaining && (!done.still_on_tower || !CurrentHopStartsUnderfoot(ctx))) {
+        return AbandonZipline(ctx, "fixed_zipline_segment_handoff_failed", "remaining fixed hops do not start on the confirmed tower");
+    }
+    const bool needs_fixed_departure_rejoin = ctx.fixed_departure_path_available && !done.still_on_tower && !fixed_hops_remaining;
+    ctx.runtime_state->zipline_relay = {};
+    ctx.runtime_state->zipline_relay_end_index = 0;
     ctx.runtime_state->OnWaypointAdvance();
     LogInfo << "Action: ZIPLINE ride landed." << VAR(done.at.x) << VAR(done.at.y) << VAR(done.still_on_tower);
     if (!done.at.zone_id.empty()) {
@@ -252,6 +345,16 @@ Result FinishHop(const Context& ctx, const HopCompleted& done)
     ctx.runtime_state->route.startup_anchor_initialized = true;
     ctx.runtime_state->route.startup_motion_confirmed = true;
     ctx.position_provider->ResetTracking();
+
+    // ResetNavigationAssistState above clears recovery bookkeeping. Re-arm the deferred fixed departure
+    // handoff afterwards so the next navigation tick expands from the measured landing, not the nominal tower.
+    if (needs_fixed_departure_rejoin && ctx.session->HasCurrentWaypoint()) {
+        ctx.runtime_state->fixed_departure_rejoin_requested = true;
+        ctx.runtime_state->zipline_recovery.Begin(std::chrono::steady_clock::now());
+        ctx.runtime_state->dynamic_replan_requested = true;
+        LogInfo << "Fixed zipline landed; rejoining departure path from measured position." << VAR(done.at.x) << VAR(done.at.y)
+                << VAR(ctx.session->current_node_idx());
+    }
 
     if (!ctx.session->HasCurrentWaypoint()) {
         LeaveZiplineTower(ctx);
@@ -334,6 +437,16 @@ bool SkipToHopUnderfoot(const Context& ctx, const char* reason)
 
 Result AbandonZipline(const Context& ctx, const char* reason, const char* detail)
 {
+    if (!ctx.runtime_state->fixed_zipline_route.empty()) {
+        StopMotionAndCommitment(ctx);
+        LogError << "Fixed zipline route failed; stopping without fallback." << VAR(ctx.runtime_state->fixed_zipline_route) << VAR(reason)
+                 << VAR(detail) << VAR(ctx.session->current_node_idx());
+        Result result;
+        result.request_failure = true;
+        result.failure_reason = reason;
+        result.failure_log_message = detail;
+        return result;
+    }
     return DropChainAndRecover(ctx, reason, detail, /*stay_on_tower=*/false);
 }
 
@@ -390,9 +503,41 @@ Result StartZiplineHop(const Context& ctx, const Waypoint& waypoint, double actu
         ctx.runtime_state->zipline_approach.press_missed = false;
     }
 
-    ride.Begin(*waypoint.zipline_hop);
-    LogInfo << "Action: ZIPLINE hop started." << VAR(waypoint.zipline_hop->landing.x) << VAR(waypoint.zipline_hop->landing.y)
-            << VAR(waypoint.zipline_hop->planned_elevation_deg) << VAR(waypoint.zipline_hop->chain_continues) << VAR(actual_distance);
+    ZiplineHopPlan plan = *waypoint.zipline_hop;
+    if (plan.relay_hops > 0) {
+        const auto& path = ctx.session->current_path();
+        const size_t start_index = ctx.session->current_node_idx();
+        if (start_index >= path.size() || plan.relay_hops > path.size() - start_index) {
+            return AbandonZipline(ctx, "zipline_relay_invalid", "continuous segment exceeds the fixed route");
+        }
+        const size_t end_index = start_index + plan.relay_hops - 1;
+        for (size_t index = start_index; index <= end_index; ++index) {
+            if (path[index].action != ActionType::ZIPLINE || !path[index].zipline_hop) {
+                return AbandonZipline(ctx, "zipline_relay_invalid", "continuous segment crosses a non-zipline waypoint");
+            }
+        }
+        const ZiplineHopPlan& segment_tail = *path[end_index].zipline_hop;
+        ctx.runtime_state->zipline_relay_endpoint = segment_tail.landing;
+        // 首发仍瞄第一跳；落架后的续跳与下索语义属于本段末跳。
+        plan.chain_continues = segment_tail.chain_continues;
+        plan.dismount_heading = segment_tail.dismount_heading;
+        plan.exit_aim = segment_tail.exit_aim;
+        ctx.runtime_state->zipline_relay = { .required = plan.relay_hops - 1 };
+        ctx.runtime_state->zipline_relay_end_index = end_index;
+        LogInfo << "ZIPLINE relay configured; waiting for launch confirmation." << VAR(plan.relay_hops)
+                << VAR(ctx.runtime_state->zipline_relay.required) << VAR(end_index) << VAR(plan.landing.x) << VAR(plan.landing.y)
+                << VAR(ctx.runtime_state->zipline_relay_endpoint->x) << VAR(ctx.runtime_state->zipline_relay_endpoint->y);
+    }
+    else {
+        ctx.runtime_state->zipline_relay = {};
+        ctx.runtime_state->zipline_relay_endpoint.reset();
+        ctx.runtime_state->zipline_relay_end_index = 0;
+    }
+    ride.Begin(plan);
+    LogInfo << "Action: ZIPLINE hop started." << VAR(plan.landing.x) << VAR(plan.landing.y)
+            << VAR(ctx.runtime_state->zipline_relay_endpoint ? ctx.runtime_state->zipline_relay_endpoint->x : 0.0)
+            << VAR(ctx.runtime_state->zipline_relay_endpoint ? ctx.runtime_state->zipline_relay_endpoint->y : 0.0)
+            << VAR(plan.planned_elevation_deg) << VAR(plan.chain_continues) << VAR(actual_distance);
     // 航点等落地再推进: 起滑那一刻人还在上索点, 这条链就算已经是路线的尾巴也不能在这里收工
     ctx.session->UpdatePhase(NaviPhase::WaitZipline, "zipline_hop_started");
     result.consumed = true;
@@ -410,6 +555,61 @@ Result TickZiplineRide(const Context& ctx)
     if (ride.stage() == ZiplineStage::Idle) {
         return AbandonZipline(ctx, "zipline_ride_idle", "waiting on a ride that is not running");
     }
+    auto& relay = ctx.runtime_state->zipline_relay;
+    if (ZiplineRelayShouldPoll(ride.stage(), relay)) {
+        MaaTasker* tasker = ctx.maa_context == nullptr ? nullptr : MaaContextGetTasker(ctx.maa_context);
+        if (tasker == nullptr || MaaTaskerStopping(tasker)) {
+            return AbandonZipline(ctx, "zipline_relay_cancelled", "continuous relay cancelled before another input");
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (relay.progress_at.time_since_epoch().count() == 0) {
+            relay.progress_at = now;
+            LogInfo << "ZIPLINE relay monitoring started after launch confirmation." << VAR(relay.pressed) << VAR(relay.required);
+        }
+        const int64_t elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - relay.progress_at).count();
+        if (ZiplineRelayProgressTimedOut(elapsed_ms)) {
+            LogError << "ZIPLINE relay prompt timeout." << VAR(relay.pressed) << VAR(relay.required) << VAR(relay.awaiting_clear)
+                     << VAR(elapsed_ms);
+            return AbandonZipline(ctx, "zipline_relay_prompt_timeout", "next relay prompt or its disappearance was not observed");
+        }
+        const bool press = relay.canPress();
+        const bool was_waiting_clear = relay.awaiting_clear;
+        const NodeRunResult probe = RunNodeAndReportHit(
+            ctx.maa_context,
+            press ? "MapNavigatorZiplineRelayPressStart" : "MapNavigatorZiplineRelayObserveStart",
+            press ? "MapNavigatorZiplineRelayPress" : "MapNavigatorZiplineRelayObserve",
+            "{}");
+        if (MaaTaskerStopping(tasker)) {
+            return AbandonZipline(ctx, "zipline_relay_cancelled", "continuous relay cancelled during prompt recognition");
+        }
+        if (!probe.succeeded) {
+            return AbandonZipline(ctx, "zipline_relay_pipeline_failed", "relay recognition or key action failed");
+        }
+        if (press && probe.hit) {
+            relay.commitPress();
+            relay.progress_at = std::chrono::steady_clock::now();
+            LogInfo << "ZIPLINE relay E pressed; waiting for prompt disappearance." << VAR(relay.pressed) << VAR(relay.required);
+        }
+        else {
+            relay.observe(probe.hit);
+            if (was_waiting_clear && !probe.hit) {
+                relay.progress_at = std::chrono::steady_clock::now();
+                LogInfo << "ZIPLINE relay prompt consumed." << VAR(relay.pressed) << VAR(relay.required);
+            }
+        }
+        if (relay.readyForLanding()) {
+            if (!ctx.runtime_state->zipline_relay_endpoint) {
+                return AbandonZipline(ctx, "zipline_relay_endpoint_missing", "continuous relay has no endpoint for landing classification");
+            }
+            ride.SetRelayEndpoint(*ctx.runtime_state->zipline_relay_endpoint);
+            ctx.runtime_state->zipline_relay_endpoint.reset();
+            ctx.position_provider->ResetTracking();
+            LogInfo << "ZIPLINE relay input complete; checking only the segment endpoint." << VAR(relay.pressed);
+        }
+        utils::SleepFor(kZiplineRideRetryIntervalMs);
+        result.stay_in_current_tick = true;
+        return result;
+    }
     RuntimeZiplineObserver observer(ctx);
     RuntimeZiplineActuator actuator(ctx);
     const StageResult outcome = ride.Tick(observer, actuator);
@@ -421,6 +621,9 @@ Result TickZiplineRide(const Context& ctx)
         return AbandonZipline(ctx, abandoned->reason, "the ride machine gave this chain up");
     }
     if (const auto* replan = std::get_if<ReplanRequested>(&outcome)) {
+        if (!ctx.runtime_state->fixed_zipline_route.empty()) {
+            return AbandonZipline(ctx, "fixed_zipline_replan_forbidden", "fixed route cannot replace a failed hop");
+        }
         return DropChainAndRecover(
             ctx,
             "zipline_replan_requested",

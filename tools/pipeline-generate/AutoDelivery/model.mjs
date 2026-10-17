@@ -2,10 +2,15 @@ import {readFileSync} from "node:fs";
 
 import {BASE_NAV_ZONE_IMAGE_PARTS} from "../../MapNavigator/web/static/js/model.js";
 
-const catalogSource = JSON.parse(readFileSync(new URL("../../zmdmap/data/delivery_destinations.json", import.meta.url), "utf8"));
+const catalogSource = JSON.parse(
+    readFileSync(new URL("../../zmdmap/data/delivery_destinations.json", import.meta.url), "utf8"),
+);
 export const mapSources = catalogSource.maps ?? {};
 
 const routeSource = JSON.parse(readFileSync(new URL("./routes.json", import.meta.url), "utf8"));
+const fixedRoutes = JSON.parse(
+    readFileSync(new URL("../../../assets/data/MapNavigator/fixed_zipline_routes.json", import.meta.url), "utf8"),
+);
 
 const APPROACH_DISTANCE_METERS = 8;
 // 仓储节点与资源回收站的交互范围中心在实体正面 2 米处（回收站数据源的 yaw 已翻转到正面）。
@@ -42,6 +47,17 @@ function readRouteModeFlag(value, label, key) {
         throw new TypeError(`[AutoDelivery] ${label}.${key} 必须是布尔值`);
     }
     return value;
+}
+
+function readFixedZiplineRoute(value, label) {
+    if (value === undefined) {
+        return undefined;
+    }
+    const id = assertNonEmptyString(value, `${label}.fixed_zipline_route`);
+    if (fixedRoutes.routes.filter((route) => route.id === id).length !== 1) {
+        throw new Error(`[AutoDelivery] ${label} 固定滑索路线无唯一配置：${id}`);
+    }
+    return id;
 }
 
 // walk_only 与 zipline_only 是对同一条主路线滑索策略的两个相反约束：
@@ -130,7 +146,10 @@ function shiftSource(source, offset, label) {
         return source;
     }
     const map = readMap(source, label);
-    const [width, height] = map.size ?? [];
+    const [
+        width,
+        height,
+    ] = map.size ?? [];
     const u = roundCoordinate(source.u + offset[0]);
     const v = roundCoordinate(source.v + offset[1]);
     if (!Number.isFinite(width) || !Number.isFinite(height) || u < 0 || u >= width || v < 0 || v >= height) {
@@ -285,7 +304,12 @@ function buildNameExpected(name, label) {
 // 人工路线的末点是裸坐标时挪到站位点；自动路线的末点 NAVMESH 已经落在站位点上。
 function withStandPoint(path, target) {
     const last = path.at(-1);
-    return Array.isArray(last) && last.length === 2 ? [...path.slice(0, -1), target] : path;
+    return Array.isArray(last) && last.length === 2
+        ? [
+              ...path.slice(0, -1),
+              target,
+          ]
+        : path;
 }
 
 // 路线末尾接交互点。末点是 NAVMESH 时原样保留并补 required：滑索规划会跳过不必经的点，层高要靠它带到底；
@@ -410,9 +434,11 @@ export const depots = assertArray(catalogSource.depots, "delivery_destinations.d
         retryPath,
         departurePath: override?.departure_path ?? [],
         walkOnly,
+        fixedZiplineRoute: readFixedZiplineRoute(override?.fixed_zipline_route, `仓储 ${id}`),
         ziplineOnly,
         routeNode: buildRouteNode("Depot", id),
         zipRouteNode: buildRouteNode("Depot", id, true),
+        fixedRouteNode: override?.fixed_zipline_route ? `${buildRouteNode("Depot", id)}WithFixedZipline` : undefined,
         retryRouteNode: buildRouteNode("DepotRetry", id),
     };
 });
@@ -519,10 +545,16 @@ export const destinations = assertArray(catalogSource.destinations, "delivery_de
             path,
             retryPath,
             walkOnly,
+            fixedZiplineRoute: readFixedZiplineRoute(override?.fixed_zipline_route, `终点 ${id}`),
+            fixedApproachPath: override?.fixed_approach_path,
+            fixedDeparturePath: override?.fixed_departure_path,
             ziplineOnly,
             verifyName,
             routeNode: buildRouteNode("Destination", id),
             zipRouteNode: buildRouteNode("Destination", id, true),
+            fixedRouteNode: override?.fixed_zipline_route
+                ? `${buildRouteNode("Destination", id)}WithFixedZipline`
+                : undefined,
             retryRouteNode: buildRouteNode("DestinationRetry", id),
         };
     })
@@ -549,6 +581,7 @@ export const runtimeCatalog = {
         route_node: item.routeNode,
         zip_route_node: item.zipRouteNode,
         ...(item.walkOnly ? {walk_only: true} : {}),
+        ...(item.fixedRouteNode ? {fixed_route_node: item.fixedRouteNode} : {}),
         ...(item.ziplineOnly ? {zipline_only: true} : {}),
         ...(item.retryRouteNode ? {retry_route_node: item.retryRouteNode} : {}),
     })),
@@ -563,6 +596,7 @@ export const runtimeCatalog = {
         route_node: item.routeNode,
         zip_route_node: item.zipRouteNode,
         ...(item.walkOnly ? {walk_only: true} : {}),
+        ...(item.fixedRouteNode ? {fixed_route_node: item.fixedRouteNode} : {}),
         ...(item.ziplineOnly ? {zipline_only: true} : {}),
         ...(item.verifyName ? {verify_name: true} : {}),
         ...(item.retryRouteNode ? {retry_route_node: item.retryRouteNode} : {}),

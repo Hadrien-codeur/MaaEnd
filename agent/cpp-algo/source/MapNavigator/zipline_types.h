@@ -52,6 +52,9 @@ struct ZiplineHopPlan
     // 离开这跳时要朝的下一点: 只有链尾那一跳有值, 是下索段里第一个够远的规划步行点。下索动作
     // 自身带出一段沿按键那刻朝向的动量, 所以下索前要先把它摆到下一段的走路方向上
     std::optional<ZiplineMountSpot> exit_aim;
+    // Fixed-route continuous segment length, excluding the initial mouse launch.
+    size_t relay_hops = 0;
+    std::optional<double> dismount_heading;
 };
 
 enum class LandingClass
@@ -114,7 +117,7 @@ enum class ZiplineStage
     Classified,   // 停稳的位置查决策表
     ExitAiming,   // 链尾落地: 下索前先把朝向摆到下一段的走路方向
     ReturnAiming, // 滑错了: 从当前架子瞄回上索架
-    Dismounting,  // 已发下索键, 等定位稳定
+    Dismounting,  // 固定路线先闭环转到下索朝向, 再等下索后的定位稳定
     Handoff,      // 把出口事件交回导航
     Failed,
 };

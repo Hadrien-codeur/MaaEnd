@@ -23,6 +23,7 @@
 #include "../MapNavigator/navi_param_parser.h"
 #include "../MapNavigator/navmesh_path_expander.h"
 #include "../MapNavigator/zipline_leg_planner.h"
+#include "../MapNavigator/zipline_relay_state.h"
 #include "../Navmesh/BaseNavGeometry.h"
 #include "../Navmesh/BaseNavPlanner.h"
 #include "../Navmesh/BaseNavReader.h"
@@ -577,12 +578,7 @@ json::object BuildRoutePreview(const QueryParam& query)
     mapnavigator::ResetZiplineOutcome();
     std::vector<mapnavigator::Waypoint> expanded;
     std::vector<mapnavigator::NavmeshRouteDiagnostic> diagnostics;
-    if (!mapnavigator::ExpandNavmeshWaypoints(
-            param,
-            position,
-            [] { return false; },
-            expanded,
-            &diagnostics)) {
+    if (!mapnavigator::ExpandNavmeshWaypoints(param, position, [] { return false; }, expanded, &diagnostics)) {
         const mapnavigator::NavmeshExpansionFailure failure = mapnavigator::CurrentNavmeshExpansionFailure();
         json::object result = Fail(failure.message.empty() ? "路线展开失败" : failure.message);
         json::object detail {
@@ -625,6 +621,7 @@ json::object BuildRoutePreview(const QueryParam& query)
     std::vector<navmesh::WorldPoint> current_walk;
     json::array walk_segments;
     json::array zipline_segments;
+    json::array headings;
     const navmesh::WorldPoint start { .x = position.x, .y = position.y };
     AppendDistinct(all_points, start);
     AppendDistinct(current_walk, start);
@@ -637,6 +634,11 @@ json::object BuildRoutePreview(const QueryParam& query)
     };
 
     for (const mapnavigator::Waypoint& waypoint : expanded) {
+        if (waypoint.action == mapnavigator::ActionType::HEADING) {
+            headings.emplace_back(
+                waypoint.heading_uses_target ? json::object { { "target", json::array { waypoint.x, waypoint.y } } }
+                                             : json::object { { "angle", waypoint.heading_angle } });
+        }
         if (!waypoint.HasPosition()) {
             continue;
         }
@@ -656,7 +658,9 @@ json::object BuildRoutePreview(const QueryParam& query)
         const navmesh::WorldPoint landing { .x = hop.landing.x, .y = hop.landing.y };
         json::object segment {
             { "from", json::array { point.x, point.y } },
+            { "mount", json::array { hop.mount.x, hop.mount.y } },
             { "to", json::array { landing.x, landing.y } },
+            { "chain_continues", hop.chain_continues },
             { "from_height", waypoint.target_deck_y ? json::value(*waypoint.target_deck_y) : json::value() },
             { "to_height", hop.landing.height },
             { "elevation_deg", hop.planned_elevation_deg },
@@ -668,6 +672,12 @@ json::object BuildRoutePreview(const QueryParam& query)
                 spots.emplace_back(json::array { spot.x, spot.y });
             }
             segment.emplace("mount_spots", std::move(spots));
+        }
+        if (hop.relay_hops > 0) {
+            segment.emplace("relay_presses_after_launch", mapnavigator::ZiplineRelayPressCount(hop.relay_hops));
+        }
+        if (hop.dismount_heading) {
+            segment.emplace("dismount_heading", *hop.dismount_heading);
         }
         zipline_segments.emplace_back(std::move(segment));
         AppendDistinct(all_points, landing);
@@ -686,6 +696,7 @@ json::object BuildRoutePreview(const QueryParam& query)
         { "points", PointsToJson(all_points) },
         { "walk_segments", std::move(walk_segments) },
         { "zipline_segments", std::move(zipline_segments) },
+        { "headings", std::move(headings) },
         { "diagnostics", std::move(diagnostic_items) },
         { "expanded_waypoints", expanded.size() },
         { "zipline",

@@ -1874,6 +1874,8 @@
     "task.AutoDelivery.focus.start": "🚛 완전 자동 배송을 시작합니다",
     "task.AutoDelivery.focus.start_tracking": "🚛 배송 임무 추적을 시작하는 중입니다",
     "task.AutoDelivery.focus.submit_goods": "🚛 화물을 전달하는 중입니다",
+    "task.AutoDeliveryFixedZipline.description": "Win32 전경에서만 지원합니다. 설정된 무릉성 및 실험 구역 경로에서 고정된 지주 순서를 사용하며, 각 경로에 설정된 구간에서는 연속 이동합니다. 설정되지 않은 목적지는 자동 경로를 사용합니다. 고정 경로를 사용할 수 없거나 실행에 실패하면 중지합니다. 끄면 일반 자동 집라인 경로로 돌아갑니다. 전체 설정에서 집라인을 금지하면 도보 경로를 사용합니다.",
+    "task.AutoDeliveryFixedZipline.label": "설정된 고정 집라인 경로 사용",
     "task.AutoDeliveryPreferZipline.description": "내비게이션이 더 빠르다고 판단하고 집라인에 전원이 공급되어 승하차할 수 있는 경우 집라인 사용을 허용합니다. 모든 경로에서 집라인을 사용하는 것은 아닙니다.",
     "task.AutoDeliveryPreferZipline.label": "배달 시 집라인 우선 사용",
     "task.AutoDeliveryRiskAcknowledgement.description": "자동 배달은 베타 기능이며 **화물 파손, 배달 실패, 무한 루프** 등 예상치 못한 상황이 발생할 수 있습니다. 작업을 언제든지 중지할 수 있도록 앱 설정에서 **전역 단축키**를 반드시 활성화하세요.",
