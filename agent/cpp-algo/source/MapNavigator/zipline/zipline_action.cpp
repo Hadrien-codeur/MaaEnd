@@ -12,6 +12,7 @@
 #include <MaaUtils/Logger.h>
 #include <meojson/json.hpp>
 
+#include "../../utils.h"
 #include "../Backend/backend.h"
 #include "../control/camera_pitch.h"
 #include "../control/motion_controller.h"

@@ -21,7 +21,7 @@ python tools/fixed-delivery/stage_update.py --target <已审阅的上游完整SH
 python -m unittest discover -s tools/fixed-delivery/tests -p "test_*.py"
 python tools/fixed-delivery/check_compatibility.py --json
 go -C agent/go-service test ./autodelivery
-ctest --test-dir agent/cpp-algo/build -C Release --output-on-failure
+ctest --test-dir agent/cpp-algo/build -C RelWithDebInfo --output-on-failure
 ```
 
 兼容检查覆盖仓储取货与七终点的配置、实际生成节点、独立地面路径及普通/站位修正节点隔离。它不替代 Go/C++ 行为测试或实机验收。原生目标通过 `-DMAAEND_BUILD_ZIPLINE_TESTS=ON` 开启；首次构建和依赖设置参考项目开发文档。
@@ -34,6 +34,6 @@ MSVC 先调用 `vcvars64.bat`，再 `chcp 65001` 配置构建，并检查 Ninja 
 
 在独立候选构建并安装两个 Agent 后，提交源码，再运行 `.venv/Scripts/python.exe tools/fixed-delivery/validate_update.py --upstream <完整SHA> --native`。它依次执行工具/生成器/Go/C++/Schema/资源/节点及生产 Agent 离线回放检查，任何失败均停止。报告在 `.cache/fixed-delivery-validation/report.json`，通过状态仅为 `ready_for_gameplay`，不会自动切换安装。
 
-单独跑资源与节点检查使用 `pnpm check tools/fixed-delivery/maatools.config.mts`、`pnpm test tools/fixed-delivery/maatools.config.mts`。固定版本为本次生产依赖 MaaFramework 5.15.0-beta.1；不在候选验收时跟随 latest 漂移。
+单独跑资源与节点检查使用 `pnpm check tools/fixed-delivery/maatools.config.mts`、`pnpm test tools/fixed-delivery/maatools.config.mts`。固定版本为本次生产依赖 MaaFramework 6.1.0-rc.1；不在候选验收时跟随 latest 漂移。
 
 `replay_routes.py` 依赖候选安装自己的设施快照及导航数据，不应放进无账号数据的公共 CI。它读取 `install/debug/record`，所有日志保存在候选本机 `.cache`，禁止提交。正式业务测试及回滚顺序见 [迁移记录](MIGRATION-1.6.md)。

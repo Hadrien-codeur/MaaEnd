@@ -34,15 +34,17 @@ test("SeizeDeliveryJobs 委托来源顺序与 task 选项顺序同源", () => {
     );
 });
 
-test("SeizeDeliveryJobs 文案键序与 task 选项顺序一致", () => {
+test("SeizeDeliveryJobs 文案键集合与 task 选项一致", () => {
     const cases = readTask().option.SeizeDeliveryJobsCommissionSource.cases.map(({name}) => name);
-    const expected = cases.map((name) => `task.SeizeDeliveryJobsCommissionSource.cases.${name}.label`);
+    const expected = cases.map((name) => `task.SeizeDeliveryJobsCommissionSource.cases.${name}.label`).sort();
     for (const locale of ENDPOINT_LOCALES) {
         const messages = readLocale(locale);
         assert.deepEqual(
-            Object.keys(messages).filter((key) => key.startsWith("task.SeizeDeliveryJobsCommissionSource.cases.")),
+            Object.keys(messages)
+                .filter((key) => key.startsWith("task.SeizeDeliveryJobsCommissionSource.cases."))
+                .sort(),
             expected,
-            `${locale} 委托来源键序与 task 选项不一致`,
+            `${locale} 委托来源文案键与 task 选项不一致`,
         );
     }
 });

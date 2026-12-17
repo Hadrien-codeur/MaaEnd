@@ -30,7 +30,7 @@ class NativeFixedRouteTest(unittest.TestCase):
 
     def preview(self, param, zone="Wuling_Base", position=None):
         return self.backend.query(
-            "route_preview", position=position or [950.498, 1832.767], position_zone=zone,
+            "route_preview", position=position or [1046.498, 1832.767], position_zone=zone,
             custom_action_param=param,
         )
 
@@ -49,7 +49,8 @@ class NativeFixedRouteTest(unittest.TestCase):
         for hop, start, end in zip(hops, targets[:-1], targets[1:], strict=True):
             for key, expected in [("mount", start), ("to", end)]:
                 for actual, value in zip(hop[key], expected, strict=True):
-                    self.assertAlmostEqual(actual, value, places=3)
+                    # 3.6 起森空岛保存结构中心, 固定路线仍保留旧角格锚点; 单轴最多相差 1.5 m。
+                    self.assertAlmostEqual(actual, value, delta=1.5)
 
     def test_full_confirmed_chain(self):
         result = self.preview(self.param)
@@ -70,7 +71,7 @@ class NativeFixedRouteTest(unittest.TestCase):
 
     def test_wrong_account_does_not_use_other_accounts_facilities(self):
         result = self.backend.query(
-            "route_preview", position=[950.498, 1832.767], position_zone="Wuling_Base",
+            "route_preview", position=[1046.498, 1832.767], position_zone="Wuling_Base",
             zipline_account_id="fixed-delivery-regression-missing-account", custom_action_param=self.param,
         )
         self.assertFalse(result.get("ok"), result)
@@ -83,7 +84,7 @@ class NativeFixedRouteTest(unittest.TestCase):
         result = self.preview(param)
         self.assertTrue(result.get("ok"), result)
         self.assertEqual(len(result["zipline_segments"]), 15)
-        self.assertEqual(result["points"][-1], [538.75, 1250.66])
+        self.assertEqual(result["points"][-1], [634.75, 1250.66])
         walk = result["walk_segments"][-1]
         cursor = 0
         for point in param["fixed_departure_path"][1:]:
@@ -95,7 +96,7 @@ class NativeFixedRouteTest(unittest.TestCase):
         pipeline = json.loads((ROOT / "assets/resource/pipeline/AutoDelivery/Routes/WulingCity.json").read_text(encoding="utf-8"))
         param = next(node["custom_action_param"] for node in pipeline.values()
                      if node.get("custom_action_param", {}).get("fixed_zipline_route") == "wuling_city_pickup")
-        result = self.preview(param, position=[941.78, 1778.6])
+        result = self.preview(param, position=[1037.78, 1778.6])
         self.assertTrue(result.get("ok"), result)
         self.assert_tower_chain(result, "wuling_city_pickup")
         self.assertTrue(all(hop.get("relay_presses_after_launch", 0) == 0 for hop in result["zipline_segments"]))
@@ -132,9 +133,9 @@ class NativeFixedRouteTest(unittest.TestCase):
 
     def test_three_new_routes_preserve_towers_ground_paths_and_headings(self):
         for route_id, relays, stance, facing, heading in [
-            ("wuling_city_lind", {0: 9}, [462.71, 1713.21], [461.93, 1713.43], 294),
-            ("wuling_city_yushi", {0: 4, 5: 2}, [894.71, 1409.1], [894.97, 1407.6], None),
-            ("wuling_city_recycle", {0: 8, 9: 1}, [513.33, 1652.14], None, 101),
+            ("wuling_city_lind", {0: 9}, [558.71, 1713.21], [557.93, 1713.43], 294),
+            ("wuling_city_yushi", {0: 4, 5: 2}, [990.71, 1409.1], [990.97, 1407.6], None),
+            ("wuling_city_recycle", {0: 8, 9: 1}, [609.33, 1652.14], None, 101),
         ]:
             with self.subTest(route=route_id):
                 param = self.new_destination_param(route_id)
@@ -160,13 +161,13 @@ class NativeFixedRouteTest(unittest.TestCase):
 
     def test_test_area_routes_preserve_towers_ground_paths_and_headings(self):
         for route_id, relays, stance, heading in [
-            ("test_area_pei", {0: 4}, [1084.06, 1455.88], 323),
-            ("test_area_ahe", {0: 4}, [1369.66, 1534.32], 343),
-            ("test_area_zhaozhao", {0: 2}, [1383.91, 1633.4], 108),
+            ("test_area_pei", {0: 4}, [1180.06, 1455.88], 323),
+            ("test_area_ahe", {0: 4}, [1465.66, 1534.32], 343),
+            ("test_area_zhaozhao", {0: 2}, [1479.91, 1633.4], 108),
         ]:
             with self.subTest(route=route_id):
                 param = self.destination_param_from(route_id, "TestArea.json")
-                result = self.preview(param, position=[1252.88, 1751.5])
+                result = self.preview(param, position=[1348.88, 1751.5])
                 self.assertTrue(result.get("ok"), result)
                 self.assert_tower_chain(result, route_id)
                 hops = result["zipline_segments"]
@@ -179,9 +180,9 @@ class NativeFixedRouteTest(unittest.TestCase):
     def test_authored_departure_reexpands_from_measured_landing(self):
         # Full-route preview includes the nominal descent leg. Runtime replaces it after landing.
         # Verify the replacement preserves RUN semantics instead of asking NAVMESH for a detour.
-        for route_id, position in [("wuling_city_lind", [474.44, 1720.03]),
-                                   ("wuling_city_yushi", [898.4, 1407.4]),
-                                   ("wuling_city_recycle", [510.94, 1652.51])]:
+        for route_id, position in [("wuling_city_lind", [570.44, 1720.03]),
+                                   ("wuling_city_yushi", [994.4, 1407.4]),
+                                   ("wuling_city_recycle", [606.94, 1652.51])]:
             with self.subTest(route=route_id):
                 authored = self.new_destination_param(route_id)["fixed_departure_path"]
                 result = self.preview({"path": authored, "zip": False}, position=position)
@@ -194,11 +195,11 @@ class NativeFixedRouteTest(unittest.TestCase):
     def test_measured_lind_landing_rejoins_directly(self):
         authored = self.new_destination_param("wuling_city_lind")["fixed_departure_path"]
         param = {"path": authored, "zip": False}
-        for position in [[474.44, 1720.03], [473.29, 1720.71]]:
+        for position in [[570.44, 1720.03], [569.29, 1720.71]]:
             result = self.preview(param, position=position)
             self.assertTrue(result.get("ok"), result)
             self.assertEqual(result["points"][0], position)
-            self.assertEqual(result["points"][1], [473.58, 1718.96])
+            self.assertEqual(result["points"][1], [569.58, 1718.96])
             self.assertEqual(result["zipline_segments"], [])
             self.assert_recorded_path(result["walk_segments"][-1], authored[:-1])
 
@@ -219,7 +220,7 @@ class NativeFixedRouteTest(unittest.TestCase):
     def test_semantic_boundary_rejected(self):
         param = copy.deepcopy(self.param)
         # A ZONE declaration is legal; an intermediate required movement is not.
-        param["path"].insert(1, {"action": "NAVMESH", "target": [961.39, 1832.63], "required": True})
+        param["path"].insert(1, {"action": "NAVMESH", "target": [1057.39, 1832.63], "required": True})
         self.assertFalse(self.preview(param).get("ok"))
 
     def test_wrong_initial_zone_rejected(self):
@@ -230,7 +231,7 @@ class NativeFixedRouteTest(unittest.TestCase):
         self.assertEqual(result["failure"]["code"], "fixed_zipline_wrong_zone")
 
     def test_plain_walk_still_works(self):
-        param = {"path": [{"action": "NAVMESH", "target": [961.5, 1830.75]}], "zip": False}
+        param = {"path": [{"action": "NAVMESH", "target": [1057.5, 1830.75]}], "zip": False}
         result = self.preview(param)
         self.assertTrue(result.get("ok"), result)
         self.assertEqual(result["zipline_segments"], [])

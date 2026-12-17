@@ -519,7 +519,6 @@ struct NaviParamInput
     double snap_radius_ = 5.0;
     // 没写的路线也会在划算时坐滑索, 只有写 false 才关
     bool zip_ = true;
-    std::string fixed_zipline_route_;
     NaviActionListInput action_;
     NaviActionListInput actions_;
     double x_ = 0.0;
@@ -538,7 +537,6 @@ struct NaviParamInput
         MEO_OPT MEO_KEY("enable_sprint") enable_sprint_,
         MEO_OPT MEO_KEY("enable_local_driver") enable_local_driver_,
         MEO_OPT MEO_KEY("zip") zip_,
-        MEO_OPT MEO_KEY("fixed_zipline_route") fixed_zipline_route_,
         MEO_OPT MEO_KEY("enable_bootstrap_navmesh") enable_bootstrap_navmesh_,
         MEO_OPT MEO_KEY("navmesh_file") navmesh_file_,
         MEO_OPT MEO_KEY("nav_file") nav_file_,
@@ -595,7 +593,6 @@ NaviParam build_navi_param(const json::value& custom_action_param, const NaviPar
     param.enable_sprint = input.enable_sprint_;
     param.enable_local_driver = input.enable_local_driver_;
     param.zipline_enabled = input.zip_;
-    param.fixed_zipline_route = input.fixed_zipline_route_;
     param.boat_enabled = transit.boat_;
     param.lifter_enabled = transit.lifter_;
     param.jump_pad_enabled = transit.jump_pad_;
@@ -1054,6 +1051,14 @@ bool TryParseNaviParam(NaviParam* out_param, const json::value& custom_action_pa
     }
 
     NaviParam param = build_navi_param(custom_action_param, input, transit);
+    if (has_key(custom_action_param, "fixed_zipline_route")) {
+        const json::value& fixed_route = custom_action_param.at("fixed_zipline_route");
+        if (!fixed_route.is_string()) {
+            LogError << "fixed_zipline_route must be a string.";
+            return false;
+        }
+        param.fixed_zipline_route = fixed_route.as_string();
+    }
     if (!append_route_waypoints(&param, custom_action_param, input, caller_name_text)
         || !apply_route_defaults(&param.path, route_interact, route_find, caller_name_text)) {
         return false;

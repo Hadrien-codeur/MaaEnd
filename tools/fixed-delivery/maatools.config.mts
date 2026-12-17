@@ -5,6 +5,6 @@ import config from '../../maatools.config.mts'
 // Update this pin together with deps/, install/maafw and the release manifest.
 export default {
   ...config,
-  maaVersion: '5.15.0-beta.1',
+  maaVersion: '6.1.0-rc.1',
   maaCache: resolve(import.meta.dirname, '../../.cache/maa-tools'),
 }

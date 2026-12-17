@@ -40,7 +40,7 @@ def main() -> int:
         "source_sha": git("rev-parse", "HEAD"), "source_tree": git("rev-parse", "HEAD^{tree}"),
         "upstream_sha": upstream, "submodules": git("submodule", "status", "--recursive").splitlines(),
         "started_at": datetime.now(timezone.utc).isoformat(), "status": "running", "checks": [],
-        "gameplay": "pending", "activation": "not_performed", "maa_version": "5.15.0-beta.1",
+        "gameplay": "pending", "activation": "not_performed", "maa_version": "6.1.0-rc.1",
     }
     report_path = output / "report.json"
 
@@ -56,7 +56,7 @@ def main() -> int:
         ("contract", [sys.executable, "tools/fixed-delivery/check_compatibility.py", "--json"]),
         ("generator-tests", ["node", "--test", *tests]),
         ("go-tests", ["go", "-C", "agent/go-service", "test", "./autodelivery"]),
-        ("cpp-tests", ["ctest", "--test-dir", "agent/cpp-algo/build", "-C", "Release", "--output-on-failure", "--no-tests=error"]),
+        ("cpp-tests", ["ctest", "--test-dir", "agent/cpp-algo/build", "-C", "RelWithDebInfo", "--output-on-failure", "--no-tests=error"]),
         ("schema", [sys.executable, "tools/validate_schema.py", "--resource-dirs", "assets/resource",
                     "--exclude-dirs", "assets/resource/gamedata", "assets/resource/image", "assets/resource/model",
                     "--task-dirs", "assets/tasks"]),
@@ -83,7 +83,7 @@ def main() -> int:
                          "data/AutoDelivery/catalog.json", "maafw/MaaFramework.dll"):
             path = ROOT / "install" / relative
             report.setdefault("install_hashes", {})[relative] = sha256(path)
-        if sha256(ROOT / "agent/cpp-algo/build/bin/Release/cpp-algo.exe") != report["install_hashes"]["agent/cpp-algo.exe"]:
+        if sha256(ROOT / "agent/cpp-algo/build/bin/RelWithDebInfo/cpp-algo.exe") != report["install_hashes"]["agent/cpp-algo.exe"]:
             raise RuntimeError("Installed C++ Agent differs from the tested build")
         report["status"] = "ready_for_gameplay" if args.native else "offline_checks_passed_replay_pending"
         report["completed_at"] = datetime.now(timezone.utc).isoformat()

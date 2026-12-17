@@ -14,6 +14,9 @@ namespace mapnavigator
 
 // 森空岛坐标以米计；沿用已试跑配置的 1 cm 匹配容差，只容忍序列化舍入。
 constexpr double kFixedZiplineMatchMeters = 0.01;
+// 森空岛自 2026-11-26 起把架子 pos 从角格锚点改为结构中心。旧固定路线仍按角格保存，
+// 新导入的中心与旧锚点单轴最多相差 1.5 m；旧导入的角格数据按 0 偏移即可命中。
+constexpr double kFixedZiplineCornerToCenterMeters = 1.5;
 
 struct FixedZiplinePoint
 {
@@ -104,6 +107,7 @@ inline std::optional<FixedZiplineRoute> ParseFixedZiplineRoute(const json::value
 }
 
 // candidates 已经过地图与供电筛选；每架必须唯一匹配，且不能复用同一设施。
+// 中心坐标与旧路线角格锚点允许单轴 1.5 m 的语义差，高度仍按 1 cm 校验。
 inline std::optional<std::vector<zipline::ZiplineNode>>
     MatchFixedZiplineRoute(const FixedZiplineRoute& route, const std::vector<zipline::ZiplineNode>& candidates, std::string& error)
 {
@@ -116,7 +120,9 @@ inline std::optional<std::vector<zipline::ZiplineNode>>
         for (size_t i = 0; i < candidates.size(); ++i) {
             const auto& node = candidates[i];
             if (node.level_id == route.level_id && node.template_id == route.template_id
-                && std::hypot(node.world_x - point.x, node.world_y - point.y, node.world_z - point.z) <= kFixedZiplineMatchMeters) {
+                && std::abs(node.world_y - point.y) <= kFixedZiplineMatchMeters
+                && std::abs(node.world_x - point.x) <= kFixedZiplineCornerToCenterMeters + kFixedZiplineMatchMeters
+                && std::abs(node.world_z - point.z) <= kFixedZiplineCornerToCenterMeters + kFixedZiplineMatchMeters) {
                 ++count;
                 matched = i;
             }

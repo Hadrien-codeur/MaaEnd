@@ -29,11 +29,14 @@ struct World final
     int mount_checks = 0;
     int yaw_turns = 0;
     bool mounted = true;
+    mutable int observe_count = 0;
 
     ZiplineObservation Observe() const
     {
-        // Advance the observation past the launch settle window without sleeping or sending game input.
-        return { .fix = fix, .at = std::chrono::steady_clock::now() + std::chrono::milliseconds(kZiplineLaunchSettleMs + 1) };
+        // Advance virtual observation time past each settle window without sleeping or sending game input.
+        return { .fix = fix,
+                 .at = std::chrono::steady_clock::now()
+                       + std::chrono::milliseconds(kZiplineLaunchSettleMs + 1 + observe_count++ * 40) };
     }
 
     MountVerdict CheckMounted()
@@ -46,7 +49,7 @@ struct World final
     {
         ++yaw_turns;
         if (fix) {
-            fix->angle = NaviMath::NormalizeHeading(fix->angle + delta);
+            fix->angle = NormalizeHeading(fix->angle + delta);
         }
         return delta;
     }
@@ -135,7 +138,7 @@ void Launch(ZiplineRide& ride, World& world, const ZiplineHopPlan& plan)
     g_world = &world;
     ZiplineIo io;
     const int launches_before = world.launches;
-    world.Stand(plan.mount, NaviMath::CalcTargetRotation(plan.mount.x, plan.mount.y, plan.landing.x, plan.landing.y));
+    world.Stand(plan.mount, CalcTargetRotation(plan.mount.x, plan.mount.y, plan.landing.x, plan.landing.y));
     BeginZiplineHop(&ride, plan, std::chrono::steady_clock::now());
     for (int tick = 0; tick < 12 && ride.stage != ZiplineStage::Fired; ++tick) {
         TickZiplineHop(&ride, &io);
@@ -179,8 +182,8 @@ void TestSegmentHandoff()
     Launch(ride, world, first_segment);
     const HopCompleted intermediate = Land(ride, world, junction, true);
     Check(intermediate.still_on_tower && world.dismounts == 0, "intermediate segment must stay on tower");
-    Check(ZiplineTowerUnderfoot(ride) && ZiplineTowerUnderfoot(ride)->SameTower(junction), "underfoot must be the relay endpoint");
-    Check(!ZiplineTowerUnderfoot(ride)->SameTower(first), "underfoot must not retain the first launch target");
+    Check(ZiplineTowerUnderfoot(ride) && SameTower(*ZiplineTowerUnderfoot(ride), junction), "underfoot must be the relay endpoint");
+    Check(!SameTower(*ZiplineTowerUnderfoot(ride), first), "underfoot must not retain the first launch target");
 
     const int mount_checks_before = world.mount_checks;
     const ZiplineHopPlan final_segment {
@@ -210,7 +213,7 @@ void TestSingleHop(bool continues)
     Check(done.still_on_tower == continues, "ordinary hop continuation changed");
     Check(world.dismounts == (continues ? 0 : 1), "ordinary hop dismount changed");
     if (continues) {
-        Check(ZiplineTowerUnderfoot(ride) && ZiplineTowerUnderfoot(ride)->SameTower(plan.landing), "ordinary intermediate tower changed");
+        Check(ZiplineTowerUnderfoot(ride) && SameTower(*ZiplineTowerUnderfoot(ride), plan.landing), "ordinary intermediate tower changed");
     }
 }
 
