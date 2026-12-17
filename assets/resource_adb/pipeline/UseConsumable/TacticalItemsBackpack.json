@@ -1,0 +1,103 @@
+{
+    "UseConsumableTacticalFindBackpackItem": {
+        "recognition": {
+            "param": {
+                "roi": [
+                    800,
+                    178,
+                    430,
+                    258
+                ] // 只识别前三行，第四行在丢弃模式下被遮挡
+            }
+        }
+    },
+    "UseConsumableTacticalBackpackTransferBegin": {
+        "desc": "ADB 触点 4 按住背包目标物品并打开转移菜单",
+        "action": "TouchDown",
+        "target": "UseConsumableTacticalFindBackpackItem",
+        "target_offset": [
+            26,
+            25,
+            -52,
+            -50
+        ],
+        "contact": 4,
+        "auto_up": true,
+        "post_delay": 1000,
+        "next": [
+            "UseConsumableTacticalBackpackTransferMenuClick"
+        ]
+    },
+    "UseConsumableTacticalBackpackTransferMenuClick": {
+        "desc": "ADB 触点 0 点击转移菜单图标",
+        "recognition": "TemplateMatch",
+        "roi": [
+            34,
+            128,
+            309,
+            212
+        ],
+        "template": "UseConsumable/TransferToBackpack.png",
+        "threshold": 0.8,
+        "action": "Custom",
+        "custom_action": "RepeatUntilNotFoundAction",
+        "custom_action_param": {
+            "custom_action": "AutoAltClickAction",
+            "wait_node": "UseConsumableTacticalBackpackTransferMenuClick",
+            "repeat_count": 5,
+            "interval_ms": 500
+        },
+        "rate_limit": 250,
+        "next": [
+            "UseConsumableTacticalBackpackTransferRelease"
+        ]
+    },
+    "UseConsumableTacticalBackpackTransferRelease": {
+        "desc": "ADB 释放背包物品触点并检查是否存入仓库",
+        "recognition": "DirectHit",
+        "action": "TouchUp",
+        "contact": 4,
+        "post_wait_freezes": {
+            "time": 200,
+            "target": [
+                319,
+                80,
+                911,
+                442
+            ]
+        }
+    },
+    "UseConsumableTacticalBackpackDiscardConfirm": {
+        "all_of": [
+            {
+                "recognition": "TemplateMatch",
+                "roi": "UseConsumableTacticalFindBackpackItem",
+                "roi_offset": [
+                    48,
+                    -4,
+                    -46,
+                    -46
+                ],
+                "template": [
+                    "StashBackpack/DiscardSelected.png"
+                ]
+            },
+            {
+                "recognition": "OCR",
+                "roi": [
+                    940,
+                    535,
+                    150,
+                    45
+                ],
+                "expected": [
+                    "丢弃",
+                    "丟棄",
+                    "(?i)Discard",
+                    "捨てる",
+                    "버리기"
+                ]
+            }
+        ]
+    }
+}

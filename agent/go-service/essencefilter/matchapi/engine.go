@@ -3,21 +3,18 @@ package matchapi
 import (
 	"errors"
 	"fmt"
-	"os"
-	"strings"
 	"sync"
 )
 
 // Engine is a pure matching engine: OCR -> skill-id -> exact/extension match.
 // It does not know anything about UI/actions.
 type Engine struct {
-	locale            string
-	cfg               MatcherConfig
-	data              EngineData
-	slotIdx           [3]slotIndex
-	matchTraceEnabled bool
+	locale string
+	cfg    MatcherConfig
+	data   EngineData
 
-	slotIndicesOnce sync.Once
+	// essenceNames maps every affix name the essence panel can show to its pool and ID.
+	essenceNames essenceNames
 
 	// Cache exact targets by rarity selection.
 	targetsCacheMu sync.Mutex
@@ -46,6 +43,30 @@ func (e *Engine) SkillPools() SkillPools {
 	return e.data.SkillPools
 }
 
+// TermID returns the game term ID for a skill in the given pool.
+func (e *Engine) TermID(pool, id int) (string, bool) {
+	for _, skill := range poolBySlot(e.data.SkillPools, pool) {
+		if skill.ID == id && skill.TermID != "" {
+			return skill.TermID, true
+		}
+	}
+	return "", false
+}
+
+// ResolveTermID looks up a game term ID in the current skill pools.
+func (e *Engine) ResolveTermID(termID string) (pool, id int, ok bool) {
+	if termID != "" {
+		for pool := 1; pool <= 3; pool++ {
+			for _, skill := range poolBySlot(e.data.SkillPools, pool) {
+				if skill.TermID == termID {
+					return pool, skill.ID, true
+				}
+			}
+		}
+	}
+	return 0, 0, false
+}
+
 // Weapons returns the weapon rows currently loaded in this engine.
 // The returned slice aliases the engine's backing array; callers must treat it as read-only.
 func (e *Engine) Weapons() []WeaponData {
@@ -56,16 +77,6 @@ func (e *Engine) Weapons() []WeaponData {
 // The returned slice aliases the engine's backing array; callers must treat it as read-only.
 func (e *Engine) Locations() []Location {
 	return e.data.Locations
-}
-
-// NewDefaultEngine loads built-in EssenceFilter data from data/EssenceFilter.
-// It may require the caller to run with a working directory where data can be resolved.
-func NewDefaultEngine() (*Engine, error) {
-	dataDir, err := findDefaultDataDir()
-	if err != nil {
-		return nil, err
-	}
-	return NewEngineFromDir(dataDir)
 }
 
 // NewEngineFromDir loads matcher_config.json + skill_pools.json + weapons_output.json + locations.json
@@ -89,7 +100,7 @@ func NewEngineFromDirWithLocale(dataDir string, locale string) (*Engine, error) 
 	if err != nil {
 		return nil, err
 	}
-	weapons, err := loadWeaponsOutputAndConvert(dataDir, cfg, pools, loc)
+	weapons, names, err := loadWeaponsOutputAndConvert(dataDir, cfg, pools, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -99,21 +110,16 @@ func NewEngineFromDirWithLocale(dataDir string, locale string) (*Engine, error) 
 	}
 
 	return &Engine{
-		locale: loc,
-		cfg:    cfg,
+		locale:       loc,
+		cfg:          cfg,
+		essenceNames: names.withAliases(cfg.EssenceAliases, loc),
 		data: EngineData{
 			SkillPools: pools,
 			Weapons:    weapons,
 			Locations:  locations,
 		},
-		matchTraceEnabled: isMatchTraceEnabled(),
-		targetsCache:      make(map[string][]SkillCombination),
+		targetsCache: make(map[string][]SkillCombination),
 	}, nil
-}
-
-func isMatchTraceEnabled() bool {
-	v := strings.TrimSpace(strings.ToLower(os.Getenv("MAAEND_ESSENCEFILTER_MATCH_TRACE")))
-	return v == "1" || v == "true" || v == "on" || v == "yes"
 }
 
 // MatchOCR matches one OCR result and returns a unified MatchResult.
@@ -122,284 +128,76 @@ func (e *Engine) MatchOCR(ocr OCRInput, opts EssenceFilterOptions) (*MatchResult
 	if err != nil {
 		return nil, err
 	}
-
-	// 1) Exact matching on (slot1,slot2,slot3) skill IDs.
-	ocrSkills := [3]string{ocr.Skills[0], ocr.Skills[1], ocr.Skills[2]}
-	ocrLevels := [3]int{ocr.Levels[0], ocr.Levels[1], ocr.Levels[2]}
-	ocrSkills, ocrLevels, hasDistinctSkillPools := e.reorderByPoolAssignmentIfPossible(ocrSkills, ocrLevels)
-
-	// If no rarity is selected, exact matching must be disabled.
-	var exact *SkillCombinationMatch
-	if len(targets) > 0 {
-		exactMatched, ok := e.matchEssenceSkills(ocrSkills, targets)
-		if ok {
-			exact = exactMatched
-		}
-	}
-	if exact != nil {
-		return &MatchResult{
-			Kind:          MatchExact,
-			SkillIDs:      exact.SkillIDs,
-			SkillsChinese: exact.SkillsChinese,
-			Weapons:       exact.Weapons,
-			ShouldLock:    true,
-			ShouldDiscard: false,
-		}, nil
-	}
-
-	// 2) Extension rules: evaluate both first, then OR lock decision.
-	futureMatched := false
-	futureMinTotal := 0
-	if opts.KeepFuturePromising && opts.FuturePromisingMinTotal > 0 && hasDistinctSkillPools {
-		if e.matchFuturePromising(ocrSkills, ocrLevels, opts.FuturePromisingMinTotal) {
-			futureMatched = true
-			futureMinTotal = opts.FuturePromisingMinTotal
-		}
-	}
-
-	practicalMatched := false
-	practicalMinLv := 0
-	practicalSlot3Lv := 0
-	var practicalMatch *SkillCombinationMatch
-	if opts.KeepSlot3Level3Practical {
-		minLv := opts.Slot3MinLevel
-		if minLv <= 0 {
-			minLv = 3
-		}
-		if match, slot3Lv, ok := e.matchSlot3Level3Practical(ocrSkills, ocrLevels, minLv); ok {
-			practicalMatched = true
-			practicalMinLv = minLv
-			practicalSlot3Lv = slot3Lv
-			practicalMatch = match
-		}
-	}
-
-	if futureMatched || practicalMatched {
-		futureLocks := futureMatched && opts.LockFuturePromising
-		practicalLocks := practicalMatched && opts.LockSlot3Practical
-		shouldLock := futureLocks || practicalLocks
-
-		// 未来可期命中时，利用 matchSkillIDEnhanced 将 OCR 文本解析为各槽 ID（未识别为 0），替代原先的硬编码 0,0,0。
-		var fpIDs [3]int
-		if futureMatched {
-			e.ensureSlotIndices()
-			for i, skill := range ocrSkills {
-				if id, ok := e.matchSkillIDEnhanced(i+1, skill); ok {
-					fpIDs[i] = id
-				}
-			}
-		}
-
-		// 当需要锁定时，优先返回实际触发锁定的规则 Kind，以保证锁定原因/统计与实际一致。
-		if futureLocks {
-			return &MatchResult{
-				Kind:          MatchFuturePromising,
-				SkillIDs:      []int{fpIDs[0], fpIDs[1], fpIDs[2]},
-				SkillsChinese: []string{ocrSkills[0], ocrSkills[1], ocrSkills[2]},
-				Weapons:       []WeaponData{},
-				ExtLevelSum:   ocrLevels[0] + ocrLevels[1] + ocrLevels[2],
-				ExtMinTotal:   futureMinTotal,
-				ShouldLock:    shouldLock,
-				ShouldDiscard: false,
-			}, nil
-		}
-
-		if practicalLocks {
-			return &MatchResult{
-				Kind:          MatchSlot3Level3Practical,
-				SkillIDs:      practicalMatch.SkillIDs,
-				SkillsChinese: practicalMatch.SkillsChinese,
-				Weapons:       practicalMatch.Weapons,
-				ExtSlot3Lv:    practicalSlot3Lv,
-				ExtMinLevel:   practicalMinLv,
-				ShouldLock:    shouldLock,
-				ShouldDiscard: false,
-			}, nil
-		}
-
-		// 不锁定时保持现有优先级：FuturePromising 结果在两者都命中时优先用于展示字段。
-		if futureMatched {
-			return &MatchResult{
-				Kind:          MatchFuturePromising,
-				SkillIDs:      []int{fpIDs[0], fpIDs[1], fpIDs[2]},
-				SkillsChinese: []string{ocrSkills[0], ocrSkills[1], ocrSkills[2]},
-				Weapons:       []WeaponData{},
-				ExtLevelSum:   ocrLevels[0] + ocrLevels[1] + ocrLevels[2],
-				ExtMinTotal:   futureMinTotal,
-				ShouldLock:    shouldLock,
-				ShouldDiscard: false,
-			}, nil
-		}
-
-		return &MatchResult{
-			Kind:          MatchSlot3Level3Practical,
-			SkillIDs:      practicalMatch.SkillIDs,
-			SkillsChinese: practicalMatch.SkillsChinese,
-			Weapons:       practicalMatch.Weapons,
-			ExtSlot3Lv:    practicalSlot3Lv,
-			ExtMinLevel:   practicalMinLv,
-			ShouldLock:    shouldLock,
-			ShouldDiscard: false,
-		}, nil
-	}
-
-	// 4) No match.
-	return &MatchResult{
-		Kind:          MatchNone,
-		SkillIDs:      []int{},
-		SkillsChinese: []string{ocrSkills[0], ocrSkills[1], ocrSkills[2]},
-		Weapons:       []WeaponData{},
-		ShouldLock:    false,
-		ShouldDiscard: opts.DiscardUnmatched,
-	}, nil
+	return e.matchOCRByEssenceName(ocr, opts, targets), nil
 }
 
-// MatchInventoryOCR matches against all supported four- to six-star weapons.
-// A resolved but incompatible essence returns (nil, nil); unresolved skills or
-// invalid levels return an error. No filtering or lock/discard rules are applied.
-func (e *Engine) MatchInventoryOCR(ocr OCRInput) (*InventoryMatch, error) {
-	e.ensureSlotIndices()
-	var result InventoryMatch
-	var used [3]bool
+// InventorySkill preserves the pool as IDs are local to each skill pool.
+type InventorySkill struct {
+	Pool  int `json:"pool"`
+	ID    int `json:"id"`
+	Level int `json:"level"`
+}
+
+// UnresolvedError lists the OCR texts that are not affix names. InventorySkills returns it before
+// checking levels, so a caller can leave such an essence alone instead of failing.
+type UnresolvedError struct {
+	Texts []string
+}
+
+func (e *UnresolvedError) Error() string {
+	return fmt.Sprintf("cannot resolve skills %q", e.Texts)
+}
+
+// InventorySkills resolves every displayed affix, including repeated pools.
+func (e *Engine) InventorySkills(ocr OCRInput) ([3]InventorySkill, error) {
+	var skills [3]InventorySkill
+	var refs [3]essenceRef
+	var unresolved []string
 	for i, text := range ocr.Skills {
-		slot, ok := e.assignSlotForOCRText(text)
+		ref, ok := e.resolveEssenceName(text)
 		if !ok {
-			return nil, fmt.Errorf("cannot resolve skill at position %d: %q", i+1, text)
+			unresolved = append(unresolved, text)
+			continue
 		}
-		id, _ := e.matchSkillIDEnhanced(slot, text)
+		refs[i] = ref
+	}
+	if len(unresolved) > 0 {
+		return skills, &UnresolvedError{Texts: unresolved}
+	}
+	for i, ref := range refs {
 		maxLevel := 6
-		if slot == 3 {
+		if ref.pool == 3 {
 			maxLevel = 3
 		}
 		if ocr.Levels[i] < 1 || ocr.Levels[i] > maxLevel {
-			return nil, fmt.Errorf("invalid level %d for skill pool %d", ocr.Levels[i], slot)
+			return skills, fmt.Errorf("invalid level %d for skill pool %d", ocr.Levels[i], ref.pool)
 		}
-		used[slot-1] = true
-		result.SkillIDs[slot-1] = id
-		result.Levels[slot-1] = ocr.Levels[i]
+		skills[i] = InventorySkill{Pool: ref.pool, ID: ref.id, Level: ocr.Levels[i]}
 	}
-	// Multiple skills from the same pool are valid inventory, but cannot match
-	// a weapon's three distinct pools. Validate every skill before skipping them.
-	if used != [3]bool{true, true, true} {
-		return nil, nil
+	return skills, nil
+}
+
+// InventoryMatch projects resolved affixes onto every supported weapon combination.
+func (e *Engine) InventoryMatch(skills [3]InventorySkill) *InventoryMatch {
+	var result InventoryMatch
+	var used [3]bool
+	for _, skill := range skills {
+		if skill.Pool < 1 || skill.Pool > 3 || used[skill.Pool-1] {
+			return nil
+		}
+		used[skill.Pool-1] = true
+		result.SkillIDs[skill.Pool-1] = skill.ID
+		result.Levels[skill.Pool-1] = skill.Level
 	}
 	targets := e.BuildTargets(EssenceFilterOptions{
 		Rarity4Weapon: true, Rarity5Weapon: true, Rarity6Weapon: true,
 	})
 	match, ok := matchSkillIDs(result.SkillIDs, targets)
 	if !ok {
-		return nil, nil
+		return nil
 	}
 	result.Weapons = match.Weapons
-	return &result, nil
-}
-
-// reorderByPoolAssignmentIfPossible reorders OCR skills/levels into slot1/2/3 order
-// by inferring which slot-pool each OCR skill belongs to. The third return reports
-// whether the skills map uniquely to all three pools.
-//
-// If the inference is not unique (e.g. ambiguous match or duplicate slot assignment),
-// it falls back to the original input order.
-func (e *Engine) reorderByPoolAssignmentIfPossible(inSkills [3]string, inLevels [3]int) ([3]string, [3]int, bool) {
-	// Default: keep input order.
-	outSkills := inSkills
-	outLevels := inLevels
-
-	e.ensureSlotIndices()
-
-	assignedSlots := [3]int{}
-	used := [4]bool{}
-
-	for i := 0; i < 3; i++ {
-		slot, ok := e.assignSlotForOCRText(inSkills[i])
-		if !ok {
-			return outSkills, outLevels, false
-		}
-		if used[slot] {
-			// Duplicate pool assignment (e.g. 2x slot1 + 1x slot2) => keep default order.
-			return outSkills, outLevels, false
-		}
-		used[slot] = true
-		assignedSlots[i] = slot
-	}
-
-	if !used[1] || !used[2] || !used[3] {
-		return outSkills, outLevels, false
-	}
-
-	// Build ordered arrays: [slot1, slot2, slot3].
-	var skillsOrdered [3]string
-	var levelsOrdered [3]int
-	for i := 0; i < 3; i++ {
-		slot := assignedSlots[i] // 1..3
-		orderedIdx := slot - 1
-		skillsOrdered[orderedIdx] = inSkills[i]
-		levelsOrdered[orderedIdx] = inLevels[i]
-	}
-	return skillsOrdered, levelsOrdered, true
-}
-
-// assignSlotForOCRText returns which slot pool the given OCR skill text belongs to.
-// It prefers strict exact (full/core) matches; if those are not unique, it falls back to fuzzy matching.
-func (e *Engine) assignSlotForOCRText(text string) (int, bool) {
-	cleanedRaw := normalizeForMatch(text, e.locale)
-	if cleanedRaw == "" {
-		return 0, false
-	}
-
-	coreRaw := trimStopSuffix(e.cfg, cleanedRaw, e.locale)
-	cleanedNorm := normalizeSimilarIfLocale(e.cfg, cleanedRaw, e.locale)
-	coreNorm := trimStopSuffix(e.cfg, cleanedNorm, e.locale)
-
-	exactFullSlots := make([]int, 0, 3)
-	exactCoreSlots := make([]int, 0, 3)
-
-	for slot := 1; slot <= 3; slot++ {
-		idx := e.slotIdx[slot-1]
-		if ids, ok := idx.rawFullIndex[cleanedRaw]; ok && len(ids) > 0 {
-			exactFullSlots = append(exactFullSlots, slot)
-			continue
-		}
-		if ids, ok := idx.normFullIndex[cleanedNorm]; ok && len(ids) > 0 {
-			exactFullSlots = append(exactFullSlots, slot)
-			continue
-		}
-		if ids, ok := idx.rawCoreIndex[coreRaw]; ok && len(ids) > 0 {
-			exactCoreSlots = append(exactCoreSlots, slot)
-			continue
-		}
-		if ids, ok := idx.normCoreIndex[coreNorm]; ok && len(ids) > 0 {
-			exactCoreSlots = append(exactCoreSlots, slot)
-			continue
-		}
-	}
-
-	if len(exactFullSlots) == 1 {
-		return exactFullSlots[0], true
-	}
-	if len(exactFullSlots) > 1 {
-		return 0, false
-	}
-
-	if len(exactCoreSlots) == 1 {
-		return exactCoreSlots[0], true
-	}
-	if len(exactCoreSlots) > 1 {
-		return 0, false
-	}
-
-	// Fallback: fuzzy matching (may be ambiguous, so we still require uniqueness).
-	fuzzySlots := make([]int, 0, 3)
-	for slot := 1; slot <= 3; slot++ {
-		if _, ok := e.matchSkillIDEnhanced(slot, text); ok {
-			fuzzySlots = append(fuzzySlots, slot)
-		}
-	}
-
-	if len(fuzzySlots) == 1 {
-		return fuzzySlots[0], true
-	}
-	return 0, false
+	return &result
 }
 
 // BuildTargets builds exact-matching target combinations based on rarity toggles.

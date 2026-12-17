@@ -9,9 +9,12 @@
                 "regional_development"
             ],
             "controller": [
+                "ADB",
+                "CloudADB",
                 "Linux-Gamescope",
                 "Linux-ScreenCast",
                 "Linux-Wlroots",
+                "PlayCover",
                 "Win32-Front"
             ],
             "pipeline_override": {
@@ -636,7 +639,6 @@
                     "name": "TeleWalkFetchDeliver",
                     "label": "$task.SeizeDeliveryJobsPostProcessing.cases.TeleWalkFetchDeliver.label",
                     "option": [
-                        "SeizeDeliveryJobsPostDepartureRiskAcknowledgement",
                         "SeizeDeliveryJobsPostDeparturePreferZipline",
                         "SeizeDeliveryJobsRepeatCount"
                     ],
@@ -644,7 +646,6 @@
                         "SeizeDeliveryJobsPostProcessingEntry": {
                             "enabled": true,
                             "next": [
-                                "SeizeDeliveryJobsGuard",
                                 "SeizeDeliveryJobsFullDelivery"
                             ]
                         }
@@ -652,25 +653,6 @@
                 }
             ],
             "default_case": "Disable"
-        },
-        "SeizeDeliveryJobsPostDepartureRiskAcknowledgement": {
-            "type": "switch",
-            "label": "$task.AutoDeliveryRiskAcknowledgement.label",
-            "description": "$task.AutoDeliveryRiskAcknowledgement.description",
-            "cases": [
-                {
-                    "name": "No",
-                    "pipeline_override": {
-                        "SeizeDeliveryJobsGuard": {
-                            "enabled": true
-                        }
-                    }
-                },
-                {
-                    "name": "Yes"
-                }
-            ],
-            "default_case": "No"
         },
         "SeizeDeliveryJobsFixedZipline": {
             "type": "switch",
@@ -752,7 +734,7 @@
                     }
                 }
             ],
-            "default_case": "No"
+            "default_case": "Yes"
         },
         "SeizeDeliveryJobsRefreshLimit": {
             "type": "input",

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	sellstrategy "github.com/MaaXYZ/MaaEnd/agent/go-service/outposttrading/goods/strategy"
+	"github.com/MaaXYZ/MaaEnd/agent/go-service/outposttrading/internal/location"
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 	"github.com/rs/zerolog/log"
 )
@@ -20,6 +21,7 @@ const (
 	priorityResultExhausted         = "exhausted"
 	priorityOperationConfigure      = "configure"
 	priorityOperationStrategy       = "configure_strategy"
+	priorityOperationMinimumPrice   = "configure_minimum_price"
 	priorityOperationResetItems     = "reset_preferred"
 	priorityOperationResetSelection = "reset_goods_selection"
 	priorityOperationRegister       = "register"
@@ -34,15 +36,15 @@ type prioritySessionActionParam struct {
 	OnlyPreferred bool              `json:"only_preferred,omitempty"`
 	Strategy      sellstrategy.Kind `json:"strategy,omitempty"`
 	MinimumPrice  int               `json:"minimum_unit_price,omitempty"`
-	Location      string            `json:"location,omitempty"`
+	Location      string            `json:"-"`
 	ItemID        string            `json:"item_id,omitempty"`
 }
 
 type prioritySelectionPolicy struct {
-	Preferred      []string
-	OnlyPreferred  bool
-	Strategy       sellstrategy.Kind
-	StrategyConfig sellstrategy.Config
+	Preferred        []string
+	OnlyPreferred    bool
+	Strategy         sellstrategy.Kind
+	MinimumUnitPrice int
 }
 
 type priorityExhaustionObservation struct {
@@ -56,18 +58,18 @@ type goodsSelectionSessionState struct {
 }
 
 type prioritySelectionSessionState struct {
-	Enabled        bool
-	OnlyPreferred  bool
-	RegionEnabled  bool
-	Strategy       sellstrategy.Kind
-	StrategyConfig sellstrategy.Config
-	Preferred      []string
-	Attempted      map[string]map[string]struct{}
-	Pending        map[string]string
-	Current        map[string]string
-	OutOfStock     map[string]struct{}
-	Exhaustion     map[string]priorityExhaustionObservation
-	GoodsSelection goodsSelectionSessionState
+	Enabled          bool
+	OnlyPreferred    bool
+	RegionEnabled    bool
+	Strategy         sellstrategy.Kind
+	MinimumUnitPrice int
+	Preferred        []string
+	Attempted        map[string]map[string]struct{}
+	Pending          map[string]string
+	Current          map[string]string
+	OutOfStock       map[string]struct{}
+	Exhaustion       map[string]priorityExhaustionObservation
+	GoodsSelection   goodsSelectionSessionState
 }
 
 var (
@@ -82,7 +84,7 @@ type PrioritySessionAction struct{}
 var _ maa.CustomActionRunner = (*PrioritySessionAction)(nil)
 
 func (a *PrioritySessionAction) Run(ctx *maa.Context, arg *maa.CustomActionArg) bool {
-	param, err := parsePrioritySessionActionParam(arg)
+	param, err := parsePrioritySessionActionParam(arg, ctx)
 	if err != nil {
 		log.Error().Err(err).Str("component", prioritySessionActionName).Msg("invalid params")
 		return false
@@ -99,13 +101,21 @@ func (a *PrioritySessionAction) Run(ctx *maa.Context, arg *maa.CustomActionArg) 
 		}
 		return true
 	case priorityOperationStrategy:
-		configureSelectionStrategy(param.Strategy, sellstrategy.Config{MinimumUnitPrice: param.MinimumPrice})
+		configureSelectionStrategy(param.Strategy)
 		log.Info().Str("component", prioritySessionActionName).
 			Str("strategy", string(param.Strategy)).
-			Int("minimum_unit_price", param.MinimumPrice).
 			Msg("goods selection strategy configured")
 		if param.Strategy == sellstrategy.KindStock {
-			printRuntimeStockPriorityEnabled(ctx, param.MinimumPrice)
+			printRuntimeStockPriorityEnabled(ctx)
+		}
+		return true
+	case priorityOperationMinimumPrice:
+		configureMinimumUnitPrice(param.MinimumPrice)
+		log.Info().Str("component", prioritySessionActionName).
+			Int("minimum_unit_price", param.MinimumPrice).
+			Msg("minimum unit price configured")
+		if param.MinimumPrice > 0 {
+			printRuntimeMinimumUnitPriceEnabled(ctx, param.MinimumPrice)
 		}
 		return true
 	case priorityOperationResetItems:
@@ -176,7 +186,7 @@ func (a *PrioritySessionAction) Run(ctx *maa.Context, arg *maa.CustomActionArg) 
 	}
 }
 
-func parsePrioritySessionActionParam(arg *maa.CustomActionArg) (*prioritySessionActionParam, error) {
+func parsePrioritySessionActionParam(arg *maa.CustomActionArg, ctx *maa.Context) (*prioritySessionActionParam, error) {
 	if arg == nil {
 		return nil, fmt.Errorf("custom action arg is nil")
 	}
@@ -185,19 +195,24 @@ func parsePrioritySessionActionParam(arg *maa.CustomActionArg) (*prioritySession
 		return nil, fmt.Errorf("unmarshal custom_action_param: %w", err)
 	}
 	param.Operation = strings.TrimSpace(param.Operation)
-	param.Location = strings.TrimSpace(param.Location)
 	param.ItemID = strings.TrimSpace(param.ItemID)
 	switch param.Operation {
 	case priorityOperationConfigure, priorityOperationResetItems, priorityOperationResetSelection:
 	case priorityOperationStrategy:
-		if _, ok := sellstrategy.New(param.Strategy, sellstrategy.Config{MinimumUnitPrice: param.MinimumPrice}); !ok {
+		if _, ok := sellstrategy.New(param.Strategy); !ok {
 			return nil, fmt.Errorf("invalid selection strategy %q", param.Strategy)
+		}
+	case priorityOperationMinimumPrice:
+		if param.MinimumPrice < 0 {
+			return nil, fmt.Errorf("minimum unit price must not be negative: %d", param.MinimumPrice)
 		}
 	case priorityOperationRegister:
 	case priorityOperationCommit, priorityOperationAdopt, priorityOperationOutOfStock:
-		if param.Location == "" {
-			return nil, fmt.Errorf("location is empty")
+		resolved, err := location.Resolve(ctx)
+		if err != nil {
+			return nil, err
 		}
+		param.Location = resolved
 	default:
 		return nil, fmt.Errorf("invalid operation %q", param.Operation)
 	}
@@ -266,8 +281,8 @@ func priorityPolicySnapshot() prioritySelectionPolicy {
 	prioritySelectionMu.Lock()
 	defer prioritySelectionMu.Unlock()
 	policy := prioritySelectionPolicy{
-		Strategy:       prioritySelection.Strategy,
-		StrategyConfig: prioritySelection.StrategyConfig,
+		Strategy:         prioritySelection.Strategy,
+		MinimumUnitPrice: prioritySelection.MinimumUnitPrice,
 	}
 	if !prioritySelection.Enabled || !prioritySelection.RegionEnabled {
 		return policy
@@ -311,11 +326,17 @@ func configurePrioritySession(enabled, onlyPreferred bool) {
 	prioritySelection.OnlyPreferred = enabled && onlyPreferred
 }
 
-func configureSelectionStrategy(kind sellstrategy.Kind, config sellstrategy.Config) {
+func configureSelectionStrategy(kind sellstrategy.Kind) {
 	prioritySelectionMu.Lock()
 	defer prioritySelectionMu.Unlock()
 	prioritySelection.Strategy = kind
-	prioritySelection.StrategyConfig = config
+}
+
+// configureMinimumUnitPrice 设置最低售卖单价，对所有选品策略生效。
+func configureMinimumUnitPrice(minimumUnitPrice int) {
+	prioritySelectionMu.Lock()
+	defer prioritySelectionMu.Unlock()
+	prioritySelection.MinimumUnitPrice = minimumUnitPrice
 }
 
 // resetPreferredPriorityItems 切换当前地区是否启用优先配置并清空地区优先表，

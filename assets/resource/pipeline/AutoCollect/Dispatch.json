@@ -1,0 +1,4896 @@
+{
+    "AutoCollectLoop": {
+        "desc": "依次调度已勾选的采集物，未勾选的不进入库存判断",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVPinkBoleteDispatch",
+            "[JumpBack]__AutoCollectValleyIVKalkodendraDispatch",
+            "[JumpBack]__AutoCollectValleyIVChrysodendraDispatch",
+            "[JumpBack]__AutoCollectValleyIVKalkonyxDispatch",
+            "[JumpBack]__AutoCollectValleyIVAuronyxDispatch",
+            "[JumpBack]__AutoCollectValleyIVFirebuckleDispatch",
+            "[JumpBack]__AutoCollectValleyIVUmbralineDispatch",
+            "[JumpBack]__AutoCollectWulingRedBoleteDispatch",
+            "[JumpBack]__AutoCollectWulingRubyBoleteDispatch",
+            "[JumpBack]__AutoCollectWulingVitrodendraDispatch",
+            "[JumpBack]__AutoCollectWulingUmbronyxDispatch",
+            "[JumpBack]__AutoCollectWulingBloodcapDispatch",
+            "[JumpBack]__AutoCollectWulingCosmagaricDispatch",
+            "[JumpBack]__AutoCollectWulingTalosCapDispatch",
+            "[JumpBack]__AutoCollectWulingBlightedJadeleafDispatch",
+            "[JumpBack]__AutoCollectWulingFalseAggelaDispatch",
+            "[JumpBack]__AutoCollectWulingCrimsonSpearleafDispatch",
+            "[JumpBack]__AutoCollectWulingIgneositeDispatch",
+            "[JumpBack]__AutoCollectWulingWulingstoneDispatch",
+            "[JumpBack]__AutoCollectWulingProtocolithDispatch",
+            "[JumpBack]__AutoCollectWulingFluffedJincaoDispatch",
+            "[JumpBack]__AutoCollectWulingThornyYazhenDispatch",
+            "[JumpBack]__AutoCollectWulingRedjadeGinsengDispatch",
+            "[JumpBack]__AutoCollectWulingAmberRiceDispatch",
+            "[JumpBack]__AutoCollectWulingGlowbugDispatch",
+            "[JumpBack]__AutoCollectWulingScorchbugDispatch",
+            "[JumpBack]__AutoCollectWulingFarmerCrateDispatch",
+            "[JumpBack]__AutoCollectWulingLoquaciousShroomDispatch",
+            "AutoCollectAfterStashBackpack"
+        ]
+    },
+    "AutoCollectInventoryPreflight": {
+        "desc": "库存同步后、调度循环前，逐个停用已达目标库存的采集物",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVPinkBoleteSkipped",
+            "[JumpBack]__AutoCollectValleyIVKalkodendraSkipped",
+            "[JumpBack]__AutoCollectValleyIVChrysodendraSkipped",
+            "[JumpBack]__AutoCollectValleyIVKalkonyxSkipped",
+            "[JumpBack]__AutoCollectValleyIVAuronyxSkipped",
+            "[JumpBack]__AutoCollectValleyIVFirebuckleSkipped",
+            "[JumpBack]__AutoCollectValleyIVUmbralineSkipped",
+            "[JumpBack]__AutoCollectWulingRedBoleteSkipped",
+            "[JumpBack]__AutoCollectWulingRubyBoleteSkipped",
+            "[JumpBack]__AutoCollectWulingVitrodendraSkipped",
+            "[JumpBack]__AutoCollectWulingUmbronyxSkipped",
+            "[JumpBack]__AutoCollectWulingBloodcapSkipped",
+            "[JumpBack]__AutoCollectWulingCosmagaricSkipped",
+            "[JumpBack]__AutoCollectWulingTalosCapSkipped",
+            "[JumpBack]__AutoCollectWulingBlightedJadeleafSkipped",
+            "[JumpBack]__AutoCollectWulingFalseAggelaSkipped",
+            "[JumpBack]__AutoCollectWulingCrimsonSpearleafSkipped",
+            "[JumpBack]__AutoCollectWulingIgneositeSkipped",
+            "[JumpBack]__AutoCollectWulingWulingstoneSkipped",
+            "[JumpBack]__AutoCollectWulingProtocolithSkipped",
+            "[JumpBack]__AutoCollectWulingFluffedJincaoSkipped",
+            "[JumpBack]__AutoCollectWulingThornyYazhenSkipped",
+            "[JumpBack]__AutoCollectWulingRedjadeGinsengSkipped",
+            "[JumpBack]__AutoCollectWulingAmberRiceSkipped",
+            "[JumpBack]__AutoCollectWulingGlowbugSkipped",
+            "[JumpBack]__AutoCollectWulingScorchbugSkipped",
+            "[JumpBack]__AutoCollectWulingFarmerCrateSkipped",
+            "[JumpBack]__AutoCollectWulingLoquaciousShroomSkipped",
+            "AutoCollectInventoryReleaseSnapshot"
+        ]
+    },
+    "AutoCollectMidSweepStashCheck": {
+        "desc": "每完成 every 条采集路线后存放一次背包",
+        "enabled": false,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "EveryNthHit",
+                "custom_recognition_param": {
+                    "key": "AutoCollect",
+                    "every": 6
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "StashBackpackSubTask"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectEnd"
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.focus.mid_sweep_stash"
+        }
+    },
+    "__AutoCollectValleyIVPinkBoleteDispatch": {
+        "desc": "轻红柱状菌调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVPinkBolete1StockCheck",
+            "[JumpBack]__AutoCollectValleyIVPinkBolete1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVPinkBoleteSkipped": {
+        "desc": "轻红柱状菌目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_mushroom_1_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVPinkBoleteDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_mushroom_1_1.skipped"
+        }
+    },
+    "__AutoCollectValleyIVKalkodendraDispatch": {
+        "desc": "晶化多齿叶调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVKalkodendra1StockCheck",
+            "[JumpBack]__AutoCollectValleyIVKalkodendra1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVKalkodendraSkipped": {
+        "desc": "晶化多齿叶目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_crylplant_1_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVKalkodendraDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_crylplant_1_1.skipped"
+        }
+    },
+    "__AutoCollectValleyIVChrysodendraDispatch": {
+        "desc": "纯晶多齿叶调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVChrysodendra1StockCheck",
+            "[JumpBack]__AutoCollectValleyIVChrysodendra1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVChrysodendraSkipped": {
+        "desc": "纯晶多齿叶目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_crylplant_1_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVChrysodendraDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_crylplant_1_2.skipped"
+        }
+    },
+    "__AutoCollectValleyIVKalkonyxDispatch": {
+        "desc": "轻黯石调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVKalkonyx1StockCheck",
+            "[JumpBack]__AutoCollectValleyIVKalkonyx1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVKalkonyxSkipped": {
+        "desc": "轻黯石目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_spcstone_1_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVKalkonyxDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_spcstone_1_1.skipped"
+        }
+    },
+    "__AutoCollectValleyIVAuronyxDispatch": {
+        "desc": "中黯石调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVAuronyx1StockCheck",
+            "[JumpBack]__AutoCollectValleyIVAuronyx1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVAuronyxSkipped": {
+        "desc": "中黯石目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_spcstone_1_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVAuronyxDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_spcstone_1_2.skipped"
+        }
+    },
+    "__AutoCollectValleyIVFirebuckleDispatch": {
+        "desc": "映火荞花调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVFirebuckle1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVFirebuckleSkipped": {
+        "desc": "映火荞花目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_moss_spc_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVFirebuckleDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_moss_spc_1.skipped"
+        }
+    },
+    "__AutoCollectValleyIVUmbralineDispatch": {
+        "desc": "黯银柑实调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectValleyIVUmbraline1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVUmbralineSkipped": {
+        "desc": "黯银柑实目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_moss_spc_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVUmbralineDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_moss_spc_2.skipped"
+        }
+    },
+    "__AutoCollectWulingRedBoleteDispatch": {
+        "desc": "中红柱状菌调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingRedBolete1StockCheck",
+            "[JumpBack]__AutoCollectWulingRedBolete1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingRedBoleteSkipped": {
+        "desc": "中红柱状菌目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_mushroom_1_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingRedBoleteDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_mushroom_1_2.skipped"
+        }
+    },
+    "__AutoCollectWulingRubyBoleteDispatch": {
+        "desc": "重红柱状菌调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingRubyBolete1StockCheck",
+            "[JumpBack]__AutoCollectWulingRubyBolete1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingRubyBoleteSkipped": {
+        "desc": "重红柱状菌目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_mushroom_1_3}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingRubyBoleteDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_mushroom_1_3.skipped"
+        }
+    },
+    "__AutoCollectWulingVitrodendraDispatch": {
+        "desc": "至晶多齿叶调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingVitrodendra1StockCheck",
+            "[JumpBack]__AutoCollectWulingVitrodendra1Run",
+            "[JumpBack]__AutoCollectWulingVitrodendra2StockCheck",
+            "[JumpBack]__AutoCollectWulingVitrodendra2Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingVitrodendraSkipped": {
+        "desc": "至晶多齿叶目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_crylplant_1_3}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingVitrodendraDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_crylplant_1_3.skipped"
+        }
+    },
+    "__AutoCollectWulingUmbronyxDispatch": {
+        "desc": "重黯石调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingUmbronyx1StockCheck",
+            "[JumpBack]__AutoCollectWulingUmbronyx1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingUmbronyxSkipped": {
+        "desc": "重黯石目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_spcstone_1_3}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingUmbronyxDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_spcstone_1_3.skipped"
+        }
+    },
+    "__AutoCollectWulingBloodcapDispatch": {
+        "desc": "血菌调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingBloodcapWulingstone1StockCheck",
+            "[JumpBack]__AutoCollectWulingBloodcapWulingstone1Run",
+            "[JumpBack]__AutoCollectWulingBloodcap1StockCheck",
+            "[JumpBack]__AutoCollectWulingBloodcap1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingBloodcapSkipped": {
+        "desc": "血菌目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_mushroom_2_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingBloodcapDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_mushroom_2_1.skipped"
+        }
+    },
+    "__AutoCollectWulingCosmagaricDispatch": {
+        "desc": "星门菌调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingCosmagaric1StockCheck",
+            "[JumpBack]__AutoCollectWulingCosmagaric1Run",
+            "[JumpBack]__AutoCollectWulingCosmagaric2StockCheck",
+            "[JumpBack]__AutoCollectWulingCosmagaric2Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingCosmagaricSkipped": {
+        "desc": "星门菌目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_mushroom_2_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingCosmagaricDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_mushroom_2_2.skipped"
+        }
+    },
+    "__AutoCollectWulingTalosCapDispatch": {
+        "desc": "塔罗斯菌调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingTalosCap1StockCheck",
+            "[JumpBack]__AutoCollectWulingTalosCap1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingTalosCapSkipped": {
+        "desc": "塔罗斯菌目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_mushroom_2_3}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingTalosCapDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_mushroom_2_3.skipped"
+        }
+    },
+    "__AutoCollectWulingBlightedJadeleafDispatch": {
+        "desc": "受蚀玉化叶调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingBlightedJadeleaf1StockCheck",
+            "[JumpBack]__AutoCollectWulingBlightedJadeleaf1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingBlightedJadeleafSkipped": {
+        "desc": "受蚀玉化叶目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_crylplant_2_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingBlightedJadeleafDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_crylplant_2_1.skipped"
+        }
+    },
+    "__AutoCollectWulingFalseAggelaDispatch": {
+        "desc": "岩天使叶调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingFalseAggela1StockCheck",
+            "[JumpBack]__AutoCollectWulingFalseAggela1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingFalseAggelaSkipped": {
+        "desc": "岩天使叶目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_crylplant_2_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingFalseAggelaDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_crylplant_2_2.skipped"
+        }
+    },
+    "__AutoCollectWulingCrimsonSpearleafDispatch": {
+        "desc": "红矛叶调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingCrimsonSpearleaf1StockCheck",
+            "[JumpBack]__AutoCollectWulingCrimsonSpearleaf1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingCrimsonSpearleafSkipped": {
+        "desc": "红矛叶目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_crylplant_2_3}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingCrimsonSpearleafDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_crylplant_2_3.skipped"
+        }
+    },
+    "__AutoCollectWulingIgneositeDispatch": {
+        "desc": "燎石调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingIgneosite1StockCheck",
+            "[JumpBack]__AutoCollectWulingIgneosite1Run",
+            "[JumpBack]__AutoCollectWulingIgneosite2StockCheck",
+            "[JumpBack]__AutoCollectWulingIgneosite2Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingIgneositeSkipped": {
+        "desc": "燎石目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_spcstone_2_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingIgneositeDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_spcstone_2_1.skipped"
+        }
+    },
+    "__AutoCollectWulingWulingstoneDispatch": {
+        "desc": "武陵石调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingBloodcapWulingstone1StockCheck",
+            "[JumpBack]__AutoCollectWulingBloodcapWulingstone1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingWulingstoneSkipped": {
+        "desc": "武陵石目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_spcstone_2_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingWulingstoneDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_spcstone_2_2.skipped"
+        }
+    },
+    "__AutoCollectWulingProtocolithDispatch": {
+        "desc": "协议纹石调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingProtocolith1StockCheck",
+            "[JumpBack]__AutoCollectWulingProtocolith1Run",
+            "[JumpBack]__AutoCollectWulingProtocolith2StockCheck",
+            "[JumpBack]__AutoCollectWulingProtocolith2Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingProtocolithSkipped": {
+        "desc": "协议纹石目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_spcstone_2_3}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingProtocolithDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_spcstone_2_3.skipped"
+        }
+    },
+    "__AutoCollectWulingFluffedJincaoDispatch": {
+        "desc": "蓬茸锦草调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingFluffedJincao1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingFluffedJincaoSkipped": {
+        "desc": "蓬茸锦草目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_grass_spc_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingFluffedJincaoDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_grass_spc_1.skipped"
+        }
+    },
+    "__AutoCollectWulingThornyYazhenDispatch": {
+        "desc": "荆刺芽针调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingThornyYazhen1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingThornyYazhenSkipped": {
+        "desc": "荆刺芽针目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_grass_spc_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingThornyYazhenDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_grass_spc_2.skipped"
+        }
+    },
+    "__AutoCollectWulingRedjadeGinsengDispatch": {
+        "desc": "琼叶参调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingRedjadeGinseng1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingRedjadeGinsengSkipped": {
+        "desc": "琼叶参目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_sp_3}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingRedjadeGinsengDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_sp_3.skipped"
+        }
+    },
+    "__AutoCollectWulingAmberRiceDispatch": {
+        "desc": "金石稻调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingAmberRice1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingAmberRiceSkipped": {
+        "desc": "金石稻目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_sp_4}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingAmberRiceDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_sp_4.skipped"
+        }
+    },
+    "__AutoCollectWulingGlowbugDispatch": {
+        "desc": "萤壳虫调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingGlowbug1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingGlowbugSkipped": {
+        "desc": "萤壳虫目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_tundra_insect_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingGlowbugDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_tundra_insect_1.skipped"
+        }
+    },
+    "__AutoCollectWulingScorchbugDispatch": {
+        "desc": "灼壳虫调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingScorchbug1Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingScorchbugSkipped": {
+        "desc": "灼壳虫目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_tundra_insect_2}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingScorchbugDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_tundra_insect_2.skipped"
+        }
+    },
+    "__AutoCollectWulingFarmerCrateDispatch": {
+        "desc": "种植食材箱调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingFarmerCrate1Run",
+            "[JumpBack]__AutoCollectWulingFarmerCrate2Run",
+            "[JumpBack]__AutoCollectWulingFarmerCrate3Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingFarmerCrateSkipped": {
+        "desc": "种植食材箱目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_corp_potato_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingFarmerCrateDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_corp_potato_1.skipped"
+        }
+    },
+    "__AutoCollectWulingLoquaciousShroomDispatch": {
+        "desc": "健谈的蘑菇调度入口：勾选后启用，依次执行名下路线",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[JumpBack]__AutoCollectWulingLoquaciousShroom1Run",
+            "[JumpBack]__AutoCollectWulingLoquaciousShroom2Run",
+            "[JumpBack]__AutoCollectWulingLoquaciousShroom3Run",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingLoquaciousShroomSkipped": {
+        "desc": "健谈的蘑菇目标库存预判：已达标时停用调度入口",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "ItemQuantitySatisfied",
+                "custom_recognition_param": {
+                    "expression": "!({item_plant_grass_spmushroom_1}>=0)",
+                    "notify_ui": false
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingLoquaciousShroomDispatch": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.item.item_plant_grass_spmushroom_1.skipped"
+        }
+    },
+    "__AutoCollectValleyIVChrysodendra1Run": {
+        "desc": "执行路线 纯晶多齿叶，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectValleyIVChrysodendra1Start",
+                    "failure_task": "__AutoCollectValleyIVChrysodendra1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVChrysodendra1Failed": {
+        "desc": "路线 纯晶多齿叶 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.ValleyIVChrysodendra1.failed"
+        }
+    },
+    "__AutoCollectValleyIVChrysodendra1StockCheck": {
+        "desc": "路线 纯晶多齿叶 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapValleyIVPowerPlateau"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectValleyIVChrysodendra1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectValleyIVChrysodendra1StockArea1": {
+        "desc": "路线 纯晶多齿叶 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "ValleyIV",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        711.26,
+                        378.2
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectValleyIVChrysodendra1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectValleyIVChrysodendra1StockSkip": {
+        "desc": "路线 纯晶多齿叶 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVChrysodendra1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.ValleyIVChrysodendra1.stock_empty"
+        }
+    },
+    "__AutoCollectValleyIVKalkonyx1Run": {
+        "desc": "执行路线 轻黯石，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectValleyIVKalkonyx1Start",
+                    "failure_task": "__AutoCollectValleyIVKalkonyx1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVKalkonyx1Failed": {
+        "desc": "路线 轻黯石 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.ValleyIVKalkonyx1.failed"
+        }
+    },
+    "__AutoCollectValleyIVKalkonyx1StockCheck": {
+        "desc": "路线 轻黯石 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapValleyIVTheHub"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectValleyIVKalkonyx1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectValleyIVKalkonyx1StockArea1": {
+        "desc": "路线 轻黯石 存量检查：在大地图上找到并点击第 1 片稀有矿物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "ValleyIV",
+                    "icon": "RareMineralArea",
+                    "at": [
+                        530.23,
+                        761.15
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectValleyIVKalkonyx1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea",
+            "AutoCollectStockPanelRareMineralListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectValleyIVKalkonyx1StockSkip": {
+        "desc": "路线 轻黯石 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVKalkonyx1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.ValleyIVKalkonyx1.stock_empty"
+        }
+    },
+    "__AutoCollectValleyIVPinkBolete1Run": {
+        "desc": "执行路线 轻红柱状菌，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectValleyIVPinkBolete1Start",
+                    "failure_task": "__AutoCollectValleyIVPinkBolete1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVPinkBolete1Failed": {
+        "desc": "路线 轻红柱状菌 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.ValleyIVPinkBolete1.failed"
+        }
+    },
+    "__AutoCollectValleyIVPinkBolete1StockCheck": {
+        "desc": "路线 轻红柱状菌 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapValleyIVTheHub"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectValleyIVPinkBolete1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectValleyIVPinkBolete1StockArea1": {
+        "desc": "路线 轻红柱状菌 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "ValleyIV",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        574.04,
+                        727.75
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectValleyIVPinkBolete1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectValleyIVPinkBolete1StockSkip": {
+        "desc": "路线 轻红柱状菌 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVPinkBolete1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.ValleyIVPinkBolete1.stock_empty"
+        }
+    },
+    "__AutoCollectValleyIVAuronyx1Run": {
+        "desc": "执行路线 中黯石，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectValleyIVAuronyx1Start",
+                    "failure_task": "__AutoCollectValleyIVAuronyx1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVAuronyx1Failed": {
+        "desc": "路线 中黯石 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.ValleyIVAuronyx1.failed"
+        }
+    },
+    "__AutoCollectValleyIVAuronyx1StockCheck": {
+        "desc": "路线 中黯石 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapValleyIVOriginLodespring"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectValleyIVAuronyx1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectValleyIVAuronyx1StockArea1": {
+        "desc": "路线 中黯石 存量检查：在大地图上找到并点击第 1 片稀有矿物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "ValleyIV",
+                    "icon": "RareMineralArea",
+                    "at": [
+                        975.95,
+                        385.5
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectValleyIVAuronyx1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea",
+            "AutoCollectStockPanelRareMineralListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectValleyIVAuronyx1StockSkip": {
+        "desc": "路线 中黯石 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVAuronyx1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.ValleyIVAuronyx1.stock_empty"
+        }
+    },
+    "__AutoCollectValleyIVKalkodendra1Run": {
+        "desc": "执行路线 晶化多齿叶，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectValleyIVKalkodendra1Start",
+                    "failure_task": "__AutoCollectValleyIVKalkodendra1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVKalkodendra1Failed": {
+        "desc": "路线 晶化多齿叶 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.ValleyIVKalkodendra1.failed"
+        }
+    },
+    "__AutoCollectValleyIVKalkodendra1StockCheck": {
+        "desc": "路线 晶化多齿叶 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapValleyIVTheHub"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectValleyIVKalkodendra1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectValleyIVKalkodendra1StockArea1": {
+        "desc": "路线 晶化多齿叶 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "ValleyIV",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        605.47,
+                        994.99
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectValleyIVKalkodendra1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectValleyIVKalkodendra1StockSkip": {
+        "desc": "路线 晶化多齿叶 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectValleyIVKalkodendra1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.ValleyIVKalkodendra1.stock_empty"
+        }
+    },
+    "__AutoCollectValleyIVFirebuckle1Run": {
+        "desc": "执行路线 映火荞花，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectValleyIVFirebuckle1Start",
+                    "failure_task": "__AutoCollectValleyIVFirebuckle1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVFirebuckle1Failed": {
+        "desc": "路线 映火荞花 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.ValleyIVFirebuckle1.failed"
+        }
+    },
+    "__AutoCollectValleyIVUmbraline1Run": {
+        "desc": "执行路线 黯银柑实，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectValleyIVUmbraline1Start",
+                    "failure_task": "__AutoCollectValleyIVUmbraline1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectValleyIVUmbraline1Failed": {
+        "desc": "路线 黯银柑实 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.ValleyIVUmbraline1.failed"
+        }
+    },
+    "__AutoCollectWulingBlightedJadeleaf1Run": {
+        "desc": "执行路线 受蚀玉化叶，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingBlightedJadeleaf1Start",
+                    "failure_task": "__AutoCollectWulingBlightedJadeleaf1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingBlightedJadeleaf1Failed": {
+        "desc": "路线 受蚀玉化叶 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingBlightedJadeleaf1.failed"
+        }
+    },
+    "__AutoCollectWulingBlightedJadeleaf1StockCheck": {
+        "desc": "路线 受蚀玉化叶 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingWulingCity"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingBlightedJadeleaf1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingBlightedJadeleaf1StockArea1": {
+        "desc": "路线 受蚀玉化叶 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        1026.94,
+                        1702.5
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingBlightedJadeleaf1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingBlightedJadeleaf1StockSkip": {
+        "desc": "路线 受蚀玉化叶 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingBlightedJadeleaf1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingBlightedJadeleaf1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingFalseAggela1Run": {
+        "desc": "执行路线 岩天使叶，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingFalseAggela1Start",
+                    "failure_task": "__AutoCollectWulingFalseAggela1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingFalseAggela1Failed": {
+        "desc": "路线 岩天使叶 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingFalseAggela1.failed"
+        }
+    },
+    "__AutoCollectWulingFalseAggela1StockCheck": {
+        "desc": "路线 岩天使叶 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingWulingCity"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingFalseAggela1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingFalseAggela1StockArea1": {
+        "desc": "路线 岩天使叶 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        904.34,
+                        1521.93
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingFalseAggela1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingFalseAggela1StockSkip": {
+        "desc": "路线 岩天使叶 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingFalseAggela1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingFalseAggela1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingVitrodendra1Run": {
+        "desc": "执行路线 至晶多齿叶（路线1），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingVitrodendra1Start",
+                    "failure_task": "__AutoCollectWulingVitrodendra1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingVitrodendra1Failed": {
+        "desc": "路线 至晶多齿叶（路线1） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingVitrodendra1.failed"
+        }
+    },
+    "__AutoCollectWulingVitrodendra1StockCheck": {
+        "desc": "路线 至晶多齿叶（路线1） 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingWulingCity"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingVitrodendra1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingVitrodendra1StockArea1": {
+        "desc": "路线 至晶多齿叶（路线1） 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        836.85,
+                        1853.23
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingVitrodendra1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingVitrodendra1StockSkip": {
+        "desc": "路线 至晶多齿叶（路线1） 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingVitrodendra1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingVitrodendra1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingBloodcapWulingstone1Run": {
+        "desc": "执行路线 血菌、武陵石，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingBloodcapWulingstone1Start",
+                    "failure_task": "__AutoCollectWulingBloodcapWulingstone1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingBloodcapWulingstone1Failed": {
+        "desc": "路线 血菌、武陵石 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingBloodcapWulingstone1.failed"
+        }
+    },
+    "__AutoCollectWulingBloodcapWulingstone1StockCheck": {
+        "desc": "路线 血菌、武陵石 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingWulingCity"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingBloodcapWulingstone1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingBloodcapWulingstone1StockArea1": {
+        "desc": "路线 血菌、武陵石 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        636.28,
+                        1392.23
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingBloodcapWulingstone1StockArea2"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingBloodcapWulingstone1StockArea2": {
+        "desc": "路线 血菌、武陵石 存量检查：在大地图上找到并点击第 2 片稀有矿物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareMineralArea",
+                    "at": [
+                        646.93,
+                        1336.93
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingBloodcapWulingstone1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea",
+            "AutoCollectStockPanelRareMineralListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingBloodcapWulingstone1StockSkip": {
+        "desc": "路线 血菌、武陵石 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingBloodcapWulingstone1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingBloodcapWulingstone1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingCosmagaric1Run": {
+        "desc": "执行路线 星门菌（路线1），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingCosmagaric1Start",
+                    "failure_task": "__AutoCollectWulingCosmagaric1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingCosmagaric1Failed": {
+        "desc": "路线 星门菌（路线1） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingCosmagaric1.failed"
+        }
+    },
+    "__AutoCollectWulingCosmagaric1StockCheck": {
+        "desc": "路线 星门菌（路线1） 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingWulingCity"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingCosmagaric1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingCosmagaric1StockArea1": {
+        "desc": "路线 星门菌（路线1） 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        764.81,
+                        1845.11
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingCosmagaric1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingCosmagaric1StockSkip": {
+        "desc": "路线 星门菌（路线1） 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingCosmagaric1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingCosmagaric1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingIgneosite1Run": {
+        "desc": "执行路线 燎石（路线1），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingIgneosite1Start",
+                    "failure_task": "__AutoCollectWulingIgneosite1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingIgneosite1Failed": {
+        "desc": "路线 燎石（路线1） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingIgneosite1.failed"
+        }
+    },
+    "__AutoCollectWulingIgneosite1StockCheck": {
+        "desc": "路线 燎石（路线1） 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingWulingCity"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingIgneosite1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingIgneosite1StockArea1": {
+        "desc": "路线 燎石（路线1） 存量检查：在大地图上找到并点击第 1 片稀有矿物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareMineralArea",
+                    "at": [
+                        931.24,
+                        1957.81
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingIgneosite1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea",
+            "AutoCollectStockPanelRareMineralListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingIgneosite1StockSkip": {
+        "desc": "路线 燎石（路线1） 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingIgneosite1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingIgneosite1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingRubyBolete1Run": {
+        "desc": "执行路线 重红柱状菌，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingRubyBolete1Start",
+                    "failure_task": "__AutoCollectWulingRubyBolete1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingRubyBolete1Failed": {
+        "desc": "路线 重红柱状菌 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingRubyBolete1.failed"
+        }
+    },
+    "__AutoCollectWulingRubyBolete1StockCheck": {
+        "desc": "路线 重红柱状菌 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingJingyuValley"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingRubyBolete1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingRubyBolete1StockArea1": {
+        "desc": "路线 重红柱状菌 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        1038.32,
+                        2234.1
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingRubyBolete1StockArea2"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingRubyBolete1StockArea2": {
+        "desc": "路线 重红柱状菌 存量检查：在大地图上找到并点击第 2 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        982.43,
+                        2233.73
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingRubyBolete1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingRubyBolete1StockSkip": {
+        "desc": "路线 重红柱状菌 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingRubyBolete1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingRubyBolete1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingUmbronyx1Run": {
+        "desc": "执行路线 重黯石，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingUmbronyx1Start",
+                    "failure_task": "__AutoCollectWulingUmbronyx1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingUmbronyx1Failed": {
+        "desc": "路线 重黯石 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingUmbronyx1.failed"
+        }
+    },
+    "__AutoCollectWulingUmbronyx1StockCheck": {
+        "desc": "路线 重黯石 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingJingyuValley"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingUmbronyx1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingUmbronyx1StockArea1": {
+        "desc": "路线 重黯石 存量检查：在大地图上找到并点击第 1 片稀有矿物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareMineralArea",
+                    "at": [
+                        803.32,
+                        2321.32
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingUmbronyx1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea",
+            "AutoCollectStockPanelRareMineralListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingUmbronyx1StockSkip": {
+        "desc": "路线 重黯石 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingUmbronyx1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingUmbronyx1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingRedBolete1Run": {
+        "desc": "执行路线 中红柱状菌，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingRedBolete1Start",
+                    "failure_task": "__AutoCollectWulingRedBolete1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingRedBolete1Failed": {
+        "desc": "路线 中红柱状菌 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingRedBolete1.failed"
+        }
+    },
+    "__AutoCollectWulingRedBolete1StockCheck": {
+        "desc": "路线 中红柱状菌 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingMarkerStone"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingRedBolete1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingRedBolete1StockArea1": {
+        "desc": "路线 中红柱状菌 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        709.32,
+                        2273.04
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingRedBolete1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingRedBolete1StockSkip": {
+        "desc": "路线 中红柱状菌 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingRedBolete1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingRedBolete1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingCrimsonSpearleaf1Run": {
+        "desc": "执行路线 红矛叶，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingCrimsonSpearleaf1Start",
+                    "failure_task": "__AutoCollectWulingCrimsonSpearleaf1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingCrimsonSpearleaf1Failed": {
+        "desc": "路线 红矛叶 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingCrimsonSpearleaf1.failed"
+        }
+    },
+    "__AutoCollectWulingCrimsonSpearleaf1StockCheck": {
+        "desc": "路线 红矛叶 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingNorthWulingExclusionZone"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingCrimsonSpearleaf1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingCrimsonSpearleaf1StockArea1": {
+        "desc": "路线 红矛叶 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        1184.33,
+                        572.8
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingCrimsonSpearleaf1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingCrimsonSpearleaf1StockSkip": {
+        "desc": "路线 红矛叶 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingCrimsonSpearleaf1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingCrimsonSpearleaf1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingProtocolith1Run": {
+        "desc": "执行路线 协议纹石（路线1），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingProtocolith1Start",
+                    "failure_task": "__AutoCollectWulingProtocolith1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingProtocolith1Failed": {
+        "desc": "路线 协议纹石（路线1） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingProtocolith1.failed"
+        }
+    },
+    "__AutoCollectWulingProtocolith1StockCheck": {
+        "desc": "路线 协议纹石（路线1） 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingNorthWulingExclusionZone"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingProtocolith1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingProtocolith1StockArea1": {
+        "desc": "路线 协议纹石（路线1） 存量检查：在大地图上找到并点击第 1 片稀有矿物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareMineralArea",
+                    "at": [
+                        1591.68,
+                        537.41
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingProtocolith1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea",
+            "AutoCollectStockPanelRareMineralListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingProtocolith1StockSkip": {
+        "desc": "路线 协议纹石（路线1） 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingProtocolith1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingProtocolith1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingTalosCap1Run": {
+        "desc": "执行路线 塔罗斯菌，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingTalosCap1Start",
+                    "failure_task": "__AutoCollectWulingTalosCap1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingTalosCap1Failed": {
+        "desc": "路线 塔罗斯菌 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingTalosCap1.failed"
+        }
+    },
+    "__AutoCollectWulingTalosCap1StockCheck": {
+        "desc": "路线 塔罗斯菌 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingSnowyForest"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingTalosCap1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingTalosCap1StockArea1": {
+        "desc": "路线 塔罗斯菌 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        1759.49,
+                        1010.21
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingTalosCap1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingTalosCap1StockSkip": {
+        "desc": "路线 塔罗斯菌 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingTalosCap1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingTalosCap1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingScorchbug1Run": {
+        "desc": "执行路线 灼壳虫，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingScorchbug1Start",
+                    "failure_task": "__AutoCollectWulingScorchbug1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingScorchbug1Failed": {
+        "desc": "路线 灼壳虫 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingScorchbug1.failed"
+        }
+    },
+    "__AutoCollectWulingGlowbug1Run": {
+        "desc": "执行路线 萤壳虫，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingGlowbug1Start",
+                    "failure_task": "__AutoCollectWulingGlowbug1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingGlowbug1Failed": {
+        "desc": "路线 萤壳虫 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingGlowbug1.failed"
+        }
+    },
+    "__AutoCollectWulingFluffedJincao1Run": {
+        "desc": "执行路线 蓬茸锦草，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingFluffedJincao1Start",
+                    "failure_task": "__AutoCollectWulingFluffedJincao1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingFluffedJincao1Failed": {
+        "desc": "路线 蓬茸锦草 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingFluffedJincao1.failed"
+        }
+    },
+    "__AutoCollectWulingRedjadeGinseng1Run": {
+        "desc": "执行路线 琼叶参，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingRedjadeGinseng1Start",
+                    "failure_task": "__AutoCollectWulingRedjadeGinseng1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingRedjadeGinseng1Failed": {
+        "desc": "路线 琼叶参 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingRedjadeGinseng1.failed"
+        }
+    },
+    "__AutoCollectWulingThornyYazhen1Run": {
+        "desc": "执行路线 荆刺芽针，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingThornyYazhen1Start",
+                    "failure_task": "__AutoCollectWulingThornyYazhen1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingThornyYazhen1Failed": {
+        "desc": "路线 荆刺芽针 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingThornyYazhen1.failed"
+        }
+    },
+    "__AutoCollectWulingAmberRice1Run": {
+        "desc": "执行路线 金石稻，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingAmberRice1Start",
+                    "failure_task": "__AutoCollectWulingAmberRice1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingAmberRice1Failed": {
+        "desc": "路线 金石稻 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingAmberRice1.failed"
+        }
+    },
+    "__AutoCollectWulingFarmerCrate1Run": {
+        "desc": "执行路线 种植食材箱（路线1），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingFarmerCrate1Start",
+                    "failure_task": "__AutoCollectWulingFarmerCrate1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingFarmerCrate1Failed": {
+        "desc": "路线 种植食材箱（路线1） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingFarmerCrate1.failed"
+        }
+    },
+    "__AutoCollectWulingFarmerCrate2Run": {
+        "desc": "执行路线 种植食材箱（路线2），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingFarmerCrate2Start",
+                    "failure_task": "__AutoCollectWulingFarmerCrate2Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingFarmerCrate2Failed": {
+        "desc": "路线 种植食材箱（路线2） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingFarmerCrate2.failed"
+        }
+    },
+    "__AutoCollectWulingFarmerCrate3Run": {
+        "desc": "执行路线 种植食材箱（路线3），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingFarmerCrate3Start",
+                    "failure_task": "__AutoCollectWulingFarmerCrate3Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingFarmerCrate3Failed": {
+        "desc": "路线 种植食材箱（路线3） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingFarmerCrate3.failed"
+        }
+    },
+    "__AutoCollectWulingProtocolith2Run": {
+        "desc": "执行路线 协议纹石（路线2），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingProtocolith2Start",
+                    "failure_task": "__AutoCollectWulingProtocolith2Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingProtocolith2Failed": {
+        "desc": "路线 协议纹石（路线2） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingProtocolith2.failed"
+        }
+    },
+    "__AutoCollectWulingProtocolith2StockCheck": {
+        "desc": "路线 协议纹石（路线2） 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingSisPainting"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingProtocolith2StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingProtocolith2StockArea1": {
+        "desc": "路线 协议纹石（路线2） 存量检查：在大地图上找到并点击第 1 片稀有矿物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareMineralArea",
+                    "at": [
+                        2517.29,
+                        706.54
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingProtocolith2StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea",
+            "AutoCollectStockPanelRareMineralListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingProtocolith2StockSkip": {
+        "desc": "路线 协议纹石（路线2） 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingProtocolith2Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingProtocolith2.stock_empty"
+        }
+    },
+    "__AutoCollectWulingBloodcap1Run": {
+        "desc": "执行路线 血菌，同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingBloodcap1Start",
+                    "failure_task": "__AutoCollectWulingBloodcap1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingBloodcap1Failed": {
+        "desc": "路线 血菌 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingBloodcap1.failed"
+        }
+    },
+    "__AutoCollectWulingBloodcap1StockCheck": {
+        "desc": "路线 血菌 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingMarkerStone"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingBloodcap1StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingBloodcap1StockArea1": {
+        "desc": "路线 血菌 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        594.91,
+                        2465.09
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingBloodcap1StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingBloodcap1StockSkip": {
+        "desc": "路线 血菌 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingBloodcap1Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingBloodcap1.stock_empty"
+        }
+    },
+    "__AutoCollectWulingVitrodendra2Run": {
+        "desc": "执行路线 至晶多齿叶（路线2），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingVitrodendra2Start",
+                    "failure_task": "__AutoCollectWulingVitrodendra2Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingVitrodendra2Failed": {
+        "desc": "路线 至晶多齿叶（路线2） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingVitrodendra2.failed"
+        }
+    },
+    "__AutoCollectWulingVitrodendra2StockCheck": {
+        "desc": "路线 至晶多齿叶（路线2） 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingJingyuValley"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingVitrodendra2StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingVitrodendra2StockArea1": {
+        "desc": "路线 至晶多齿叶（路线2） 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        944.65,
+                        2517.7
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingVitrodendra2StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingVitrodendra2StockSkip": {
+        "desc": "路线 至晶多齿叶（路线2） 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingVitrodendra2Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingVitrodendra2.stock_empty"
+        }
+    },
+    "__AutoCollectWulingIgneosite2Run": {
+        "desc": "执行路线 燎石（路线2），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingIgneosite2Start",
+                    "failure_task": "__AutoCollectWulingIgneosite2Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingIgneosite2Failed": {
+        "desc": "路线 燎石（路线2） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingIgneosite2.failed"
+        }
+    },
+    "__AutoCollectWulingIgneosite2StockCheck": {
+        "desc": "路线 燎石（路线2） 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingSwordVaultDale"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingIgneosite2StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingIgneosite2StockArea1": {
+        "desc": "路线 燎石（路线2） 存量检查：在大地图上找到并点击第 1 片稀有矿物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareMineralArea",
+                    "at": [
+                        1424.43,
+                        2614.95
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingIgneosite2StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea",
+            "AutoCollectStockPanelRareMineralListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingIgneosite2StockSkip": {
+        "desc": "路线 燎石（路线2） 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingIgneosite2Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingIgneosite2.stock_empty"
+        }
+    },
+    "__AutoCollectWulingCosmagaric2Run": {
+        "desc": "执行路线 星门菌（路线2），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingCosmagaric2Start",
+                    "failure_task": "__AutoCollectWulingCosmagaric2Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingCosmagaric2Failed": {
+        "desc": "路线 星门菌（路线2） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingCosmagaric2.failed"
+        }
+    },
+    "__AutoCollectWulingCosmagaric2StockCheck": {
+        "desc": "路线 星门菌（路线2） 存量检查：打开第 1 片区域所在的子区域地图",
+        "enabled": false,
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "SubTask",
+                "custom_action_param": {
+                    "sub": [
+                        "SceneEnterMapWulingTestArea"
+                    ]
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__AutoCollectWulingCosmagaric2StockArea1",
+            "AutoCollectStockKept"
+        ],
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ]
+    },
+    "__AutoCollectWulingCosmagaric2StockArea1": {
+        "desc": "路线 星门菌（路线2） 存量检查：在大地图上找到并点击第 1 片稀有采集物区",
+        "recognition": {
+            "type": "Custom",
+            "param": {
+                "custom_recognition": "MapFind",
+                "custom_recognition_param": {
+                    "zone": "Wuling",
+                    "icon": "RareCollectArea",
+                    "at": [
+                        1178.65,
+                        1542.37
+                    ],
+                    "max_attempts": 2
+                }
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "anchor": {
+            "AutoCollectStockAfter": "__AutoCollectWulingCosmagaric2StockSkip"
+        },
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea",
+            "AutoCollectStockPanelRareCollectListEntry"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "__AutoCollectWulingCosmagaric2StockSkip": {
+        "desc": "路线 星门菌（路线2） 存量检查：声明的区域存量都不足，停用本轮执行",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "PipelineOverride",
+                "custom_action_param": {
+                    "patch": {
+                        "__AutoCollectWulingCosmagaric2Run": {
+                            "enabled": false
+                        }
+                    }
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockCheckAborted"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "$task.AutoCollect.route.WulingCosmagaric2.stock_empty"
+        }
+    },
+    "__AutoCollectWulingLoquaciousShroom1Run": {
+        "desc": "执行路线 健谈的蘑菇（路线1），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingLoquaciousShroom1Start",
+                    "failure_task": "__AutoCollectWulingLoquaciousShroom1Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingLoquaciousShroom1Failed": {
+        "desc": "路线 健谈的蘑菇（路线1） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingLoquaciousShroom1.failed"
+        }
+    },
+    "__AutoCollectWulingLoquaciousShroom2Run": {
+        "desc": "执行路线 健谈的蘑菇（路线2），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingLoquaciousShroom2Start",
+                    "failure_task": "__AutoCollectWulingLoquaciousShroom2Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingLoquaciousShroom2Failed": {
+        "desc": "路线 健谈的蘑菇（路线2） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingLoquaciousShroom2.failed"
+        }
+    },
+    "__AutoCollectWulingLoquaciousShroom3Run": {
+        "desc": "执行路线 健谈的蘑菇（路线3），同一轮只执行一次，失败计入汇总",
+        "max_hit": 1,
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "FailureCollectorRunTask",
+                "custom_action_param": {
+                    "key": "AutoCollect",
+                    "task": "AutoCollectWulingLoquaciousShroom3Start",
+                    "failure_task": "__AutoCollectWulingLoquaciousShroom3Failed"
+                }
+            }
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectMidSweepStashCheck",
+            "AutoCollectEnd"
+        ]
+    },
+    "__AutoCollectWulingLoquaciousShroom3Failed": {
+        "desc": "路线 健谈的蘑菇（路线3） 失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.AutoCollect.route.WulingLoquaciousShroom3.failed"
+        }
+    },
+    "AutoCollectStockPanelEmpty": {
+        "desc": "存量低于 7 且置信度足够时判定该区域存量不足",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1120,
+                    160,
+                    105,
+                    40
+                ],
+                "expected": [
+                    "^[0-6]/\\d+$",
+                    "^[0-6]18$"
+                ],
+                "threshold": 0.9
+            }
+        }
+    },
+    "AutoCollectStockPanelRareCollectListEntry": {
+        "desc": "图标重叠时在选择列表中点选稀有采集物区",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    860,
+                    300,
+                    140,
+                    360
+                ],
+                "template": [
+                    "AutoCollect/RareCollectListEntry.png"
+                ],
+                "threshold": 0.8
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareCollectArea"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "AutoCollectStockPanelRareCollectArea": {
+        "desc": "确认稀有采集物区标题图标，等待面板稳定后检查存量",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    940,
+                    45,
+                    50,
+                    40
+                ],
+                "template": [
+                    "AutoCollect/RareCollectListEntry.png"
+                ],
+                "threshold": 0.85
+            }
+        },
+        "pre_wait_freezes": {
+            "time": 300,
+            "target": [
+                940,
+                45,
+                285,
+                155
+            ],
+            "rate_limit": 0
+        },
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectStockRareCollectAreaLow",
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "AutoCollectStockRareCollectAreaLow": {
+        "desc": "稀有采集物区存量不足：关闭详情面板，确认关闭后再检查锚点记下的下一片区域或停用路线",
+        "recognition": "And",
+        "all_of": [
+            "AutoCollectStockPanelEmpty",
+            "AutoCollectStockPanelRareCollectArea",
+            "CloseButtonType1"
+        ],
+        "box_index": 2,
+        "pre_delay": 0,
+        "action": "Click",
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelGone"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "AutoCollectStockPanelRareMineralListEntry": {
+        "desc": "图标重叠时在选择列表中点选稀有矿物区",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    860,
+                    300,
+                    140,
+                    360
+                ],
+                "template": [
+                    "AutoCollect/RareMineralListEntry.png"
+                ],
+                "threshold": 0.8
+            }
+        },
+        "pre_delay": 0,
+        "action": "Click",
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelRareMineralArea"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "AutoCollectStockPanelRareMineralArea": {
+        "desc": "确认稀有矿物区标题图标，等待面板稳定后检查存量",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    940,
+                    45,
+                    50,
+                    40
+                ],
+                "template": [
+                    "AutoCollect/RareMineralListEntry.png"
+                ],
+                "threshold": 0.85
+            }
+        },
+        "pre_wait_freezes": {
+            "time": 300,
+            "target": [
+                940,
+                45,
+                285,
+                155
+            ],
+            "rate_limit": 0
+        },
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "AutoCollectStockRareMineralAreaLow",
+            "AutoCollectStockPanelClose",
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "AutoCollectStockRareMineralAreaLow": {
+        "desc": "稀有矿物区存量不足：关闭详情面板，确认关闭后再检查锚点记下的下一片区域或停用路线",
+        "recognition": "And",
+        "all_of": [
+            "AutoCollectStockPanelEmpty",
+            "AutoCollectStockPanelRareMineralArea",
+            "CloseButtonType1"
+        ],
+        "box_index": 2,
+        "pre_delay": 0,
+        "action": "Click",
+        "post_delay": 0,
+        "timeout": 5000,
+        "rate_limit": 250,
+        "next": [
+            "AutoCollectStockPanelGone"
+        ],
+        "on_error": [
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "AutoCollectStockPanelClose": {
+        "desc": "关闭稀有采集物区 / 稀有矿物区详情面板：面板仍开着时才点右上角 X，避免误关地图",
+        "recognition": "And",
+        "all_of": [
+            {
+                "recognition": "Or",
+                "any_of": [
+                    "AutoCollectStockPanelRareCollectArea",
+                    "AutoCollectStockPanelRareMineralArea"
+                ]
+            },
+            "CloseButtonType1"
+        ],
+        "box_index": 1,
+        "pre_delay": 0,
+        "action": "Click",
+        "post_wait_freezes": {
+            "time": 300,
+            "target": [
+                940,
+                45,
+                320,
+                555
+            ]
+        },
+        "post_delay": 0,
+        "rate_limit": 0,
+        "on_error": [
+            "AutoCollectStockPanelLeave"
+        ]
+    },
+    "AutoCollectStockPanelGone": {
+        "desc": "详情面板已关闭：回到地图界面且右侧面板区域静止后，接着检查锚点记下的下一片区域或停用路线",
+        "recognition": "And",
+        "all_of": [
+            "InMapAny"
+        ],
+        "pre_wait_freezes": {
+            "time": 300,
+            "target": [
+                940,
+                45,
+                320,
+                555
+            ]
+        },
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "[Anchor]AutoCollectStockAfter",
+            "AutoCollectStockKept"
+        ]
+    },
+    "AutoCollectStockCheckAborted": {
+        "desc": "存量检查：动作失败，照常执行并返回调度",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0
+    },
+    "AutoCollectStockKept": {
+        "desc": "存量检查：未找到区域图标，照常执行并返回调度",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0
+    },
+    "AutoCollectStockPanelLeave": {
+        "desc": "详情面板未能确认关闭，交给随后的传送流程处理",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0
+    }
+}

@@ -1,11 +1,67 @@
 #include <algorithm>
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
+#include <vector>
 
 #include "Common/JsoncFile.h"
-#include "MapNavigator/fixed_zipline_route.h"
-#include "MapNavigator/navigation_runtime_state.h"
-#include "MapNavigator/zipline_relay_state.h"
+#include "MapNavigator/state_machine/navigation_runtime_state.h"
+#include "MapNavigator/zipline/fixed_zipline_route.h"
+#include "MapNavigator/zipline/zipline_ride_machine.h"
+#include "MapNavigator/zipline/zipline_relay_state.h"
+
+namespace mapnavigator
+{
+
+// This contract test never drives a ride; inert IO keeps the linked ride machine satisfied.
+struct ZiplineIo
+{
+};
+
+ZiplineObservation ZiplineIoObserveTracked(ZiplineIo*, const std::vector<ZiplineNodeRef>&)
+{
+    return {};
+}
+
+ZiplineObservation ZiplineIoObserveGlobal(ZiplineIo*, const std::vector<ZiplineNodeRef>&)
+{
+    return {};
+}
+
+MountVerdict ZiplineIoCheckMounted(ZiplineIo*)
+{
+    return MountVerdict::Unclear;
+}
+
+void ZiplineIoResetTracking(ZiplineIo*) {}
+
+bool ZiplineIoResetPitchToMaximum(ZiplineIo*)
+{
+    return false;
+}
+
+std::optional<double> ZiplineIoTurnYaw(ZiplineIo*, double)
+{
+    return std::nullopt;
+}
+
+bool ZiplineIoLowerPitchTo(ZiplineIo*, double)
+{
+    return false;
+}
+
+bool ZiplineIoPressMount(ZiplineIo*)
+{
+    return false;
+}
+
+void ZiplineIoFireLaunch(ZiplineIo*) {}
+
+void ZiplineIoDismount(ZiplineIo*) {}
+
+void ZiplineIoWait(ZiplineIo*, int32_t) {}
+
+} // namespace mapnavigator
 
 namespace
 {
@@ -147,14 +203,15 @@ int main(int argc, char** argv)
         runtime.zipline_relay_endpoint = mapnavigator::ZiplineNodeRef { .x = 1, .y = 2 };
         runtime.has_fixed_departure_path = true;
         runtime.fixed_departure_rejoin_requested = true;
-        runtime.BeginNavigation(std::chrono::steady_clock::now());
+        mapnavigator::BeginNavigation(&runtime, std::chrono::steady_clock::now());
         require(
             runtime.zipline_relay.required == 0 && runtime.zipline_relay.pressed == 0 && !runtime.zipline_relay.awaiting_clear
-                && runtime.zipline_relay_end_index == 0 && !runtime.zipline_relay_endpoint && !runtime.IsZiplineMounted(),
+                && runtime.zipline_relay_end_index == 0 && !runtime.zipline_relay_endpoint
+                && !mapnavigator::IsZiplineMounted(runtime),
             "new navigation must not inherit a cancelled relay");
         require(!runtime.fixed_departure_rejoin_requested, "new navigation clears pending departure rejoin");
         runtime.fixed_departure_rejoin_requested = true;
-        runtime.OnWaypointAdvance();
+        mapnavigator::ResetOnWaypointAdvance(&runtime);
         require(!runtime.fixed_departure_rejoin_requested, "waypoint advance clears stale rejoin");
         std::cout << "Fixed route parsing and matching checks passed\n";
         return 0;

@@ -1,7 +1,6 @@
-from __future__ import annotations
-
 import math
 import re
+from collections.abc import Mapping
 from enum import IntEnum
 from pathlib import Path
 from typing import TypedDict
@@ -297,7 +296,7 @@ def coerce_find_arrive(value: object) -> list[float]:
     return numbers
 
 
-def find_fields_of(point: "PathPoint") -> dict[str, object]:
+def find_fields_of(point: PathPoint) -> dict[str, object]:
     """FIND 点要带出去的字段，任何一个没写就整个不出现在导出结果里。"""
     fields: dict[str, object] = {}
     target = str(point.get("find_target", "") or "").strip()
@@ -320,7 +319,7 @@ def _apply_find_fields(point: PathPoint, normalized: PathPoint) -> None:
         normalized[key] = value  # type: ignore[literal-required]
 
 
-def trigger_node_of(point: "PathPoint") -> str:
+def trigger_node_of(point: PathPoint) -> str:
     value = point.get("trigger_node", "")
     return value.strip() if isinstance(value, str) else ""
 
@@ -337,9 +336,21 @@ def _sync_portal_flags(point: PathPoint) -> None:
         point.pop("suppress_auto_portal", None)
 
 
-def normalize_path_points(points: list[PathPoint]) -> list[PathPoint]:
+def map_zone_of(zone_id: str, map_zones: Mapping[str, str] | None) -> str:
+    """zone 所在地图的底图区名; 表里没有的区就是它自己。"""
+    return map_zones.get(zone_id, zone_id) if map_zones else zone_id
+
+
+def assign_point_frames(points: list[PathPoint], map_zones: Mapping[str, str]) -> list[PathPoint]:
+    """导入的点按运行时口径定坐标系: 写了 target_tier 的在那一层上, 其余在所在地图的底图上。"""
+    return [
+        {**point, "zone": point.get("target_tier") or map_zone_of(point.get("zone", ""), map_zones)} for point in points
+    ]
+
+
+def normalize_path_points(points: list[PathPoint], map_zones: Mapping[str, str] | None = None) -> list[PathPoint]:
     """
-    统一清洗轨迹点，并自动在跨区域边界补 PORTAL 动作。
+    统一清洗轨迹点，并自动在跨地图边界补 PORTAL 动作。
 
     已存在的 PORTAL 点会被保留；边界点会被强制标成 PORTAL。
     """
@@ -386,7 +397,7 @@ def normalize_path_points(points: list[PathPoint]) -> list[PathPoint]:
     for idx in range(len(normalized) - 1):
         current_zone = normalized[idx]["zone"]
         next_zone = normalized[idx + 1]["zone"]
-        if current_zone and next_zone and current_zone != next_zone:
+        if current_zone and next_zone and map_zone_of(current_zone, map_zones) != map_zone_of(next_zone, map_zones):
             boundary_indices.add(idx)
             boundary_indices.add(idx + 1)
 
@@ -499,10 +510,7 @@ def resolve_zone_image(zone_id: str, map_image_dir: Path) -> Path | None:
     if alias_path is not None and alias_path.exists():
         return alias_path
 
-    if map_image_dir.name.lower() == "maplocator":
-        map_locator_dir = map_image_dir
-    else:
-        map_locator_dir = map_image_dir / "MapLocator"
+    map_locator_dir = map_image_dir if map_image_dir.name.lower() == "maplocator" else map_image_dir / "MapLocator"
 
     level_match = re.match(r"^(\w+?)_L(\d+)_(\d+)$", normalized_zone_id)
     if level_match:

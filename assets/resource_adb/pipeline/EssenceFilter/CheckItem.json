@@ -3,19 +3,13 @@
         "recognition": {
             "param": {
                 "roi": [
-                    912,
-                    292,
-                    274,
-                    53
+                    935,
+                    301,
+                    251,
+                    25
                 ]
             }
-        },
-        "next": [
-            "EssenceFilterCheckItemSlot1Level"
-        ],
-        "on_error": [
-            "EssenceFilterCheckItemOCRFallback"
-        ]
+        }
     },
     "EssenceFilterCheckItemSlot1Level": {
         "recognition": {
@@ -27,31 +21,19 @@
                     35
                 ]
             }
-        },
-        "next": [
-            "EssenceFilterCheckItemSlot2"
-        ],
-        "on_error": [
-            "EssenceFilterCheckItemOCRFallback"
-        ]
+        }
     },
     "EssenceFilterCheckItemSlot2": {
         "recognition": {
             "param": {
                 "roi": [
-                    912,
-                    340,
-                    274,
-                    53
+                    935,
+                    347,
+                    251,
+                    25
                 ]
             }
-        },
-        "next": [
-            "EssenceFilterCheckItemSlot2Level"
-        ],
-        "on_error": [
-            "EssenceFilterCheckItemOCRFallback"
-        ]
+        }
     },
     "EssenceFilterCheckItemSlot2Level": {
         "recognition": {
@@ -63,31 +45,19 @@
                     35
                 ]
             }
-        },
-        "next": [
-            "EssenceFilterCheckItemSlot3"
-        ],
-        "on_error": [
-            "EssenceFilterCheckItemOCRFallback"
-        ]
+        }
     },
     "EssenceFilterCheckItemSlot3": {
         "recognition": {
             "param": {
                 "roi": [
-                    912,
-                    389,
-                    274,
-                    53
+                    935,
+                    394,
+                    251,
+                    25
                 ]
             }
-        },
-        "next": [
-            "EssenceFilterCheckItemSlot3Level"
-        ],
-        "on_error": [
-            "EssenceFilterCheckItemOCRFallback"
-        ]
+        }
     },
     "EssenceFilterCheckItemSlot3Level": {
         "recognition": {
@@ -99,12 +69,6 @@
                     35
                 ]
             }
-        },
-        "next": [
-            "EssenceFilterSkillDecision"
-        ],
-        "on_error": [
-            "EssenceFilterCheckItemOCRFallback"
-        ]
+        }
     }
 }

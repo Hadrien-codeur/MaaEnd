@@ -1,6 +1,7 @@
 package processcheck
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/MaaXYZ/MaaEnd/agent/go-service/pkg/i18n"
@@ -11,8 +12,6 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 )
 
-const maaendExeName = "MaaEnd.exe"
-
 type blacklistEntry struct {
 	keyword      string
 	displayName  string
@@ -22,16 +21,26 @@ type blacklistEntry struct {
 // Keywords matched against process names via exact (case-sensitive) equality.
 // Matches only warn (do not PostStop); session warns at most once.
 var blacklist = []blacklistEntry{
-	{"DNFAutoFire.exe", "DNFAutoFire.exe", "recommend_1"}, // 会让alt按键事件失效
-	{"DAF连发工具.exe", "DAF连发工具.exe", "recommend_1"},         // 会让alt按键事件失效
-	{"AltSnap.exe", "AltSnap.exe", "recommend_1"},         // 会让alt按键事件失效
-	{"RTSS.exe", "RTSS.exe", "recommend_rtss"},            // MSI Afterburner / RivaTuner OSD 可能遮挡识别
+	{"DNFAutoFire.exe", "DNFAutoFire.exe", "recommend_1"},                              // 会让alt按键事件失效
+	{"DAF连发工具.exe", "DAF连发工具.exe", "recommend_1"},                                      // 会让alt按键事件失效
+	{"AltSnap.exe", "AltSnap.exe", "recommend_1"},                                      // 会让alt按键事件失效
+	{"AutoGLM.exe", "AutoGLM.exe", "recommend_autoglm"},                                // 免按模式快捷键默认 Alt+Space，会让游戏内 Alt 无法释放鼠标
+	{"RTSS.exe", "RTSS.exe", "recommend_rtss"},                                         // MSI Afterburner / RivaTuner OSD 可能遮挡识别
+	{"fraps.exe", "fraps.exe", "recommend_rtss"},                                       // Fraps 帧率 OSD 可能遮挡识别
+	{"LittleBigMouse.Hook.exe", "LittleBigMouse.Hook.exe", "recommend_littlebigmouse"}, // 会导致鼠标移动错位
 }
 
-// ProcessChecker warns once per session about blacklisted processes and multiple MaaEnd.exe instances.
+// Process names matched via exact (case-sensitive) equality; matches are only logged,
+// without warning the user. Logged at most once per session.
+var logOnlyList = []string{
+	"wallpaper64.exe", // Wallpaper Engine
+	"wallpaper32.exe", // Wallpaper Engine
+}
+
+// ProcessChecker warns once per session about blacklisted processes.
 type ProcessChecker struct {
 	blacklistWarned bool
-	instanceWarned  bool
+	logOnlyLogged   bool
 }
 
 // OnTaskerTask handles tasker task events
@@ -40,7 +49,7 @@ func (c *ProcessChecker) OnTaskerTask(tasker *maa.Tasker, event maa.EventStatus,
 		return
 	}
 
-	if c.blacklistWarned && c.instanceWarned {
+	if c.blacklistWarned && c.logOnlyLogged {
 		return
 	}
 
@@ -55,13 +64,25 @@ func (c *ProcessChecker) OnTaskerTask(tasker *maa.Tasker, event maa.EventStatus,
 	}
 
 	log.Debug().
-		Uint64("task_id", detail.TaskID).
+		Int64("task_id", detail.TaskID).
 		Str("entry", detail.Entry).
 		Msg("Checking processes before task execution")
 
-	found, maaendCount := scanProcesses()
+	found, logOnly := scanProcesses()
 	c.warnBlacklist(found)
-	c.warnMultipleInstances(maaendCount)
+	c.logLogOnly(logOnly)
+}
+
+func (c *ProcessChecker) logLogOnly(found []string) {
+	if c.logOnlyLogged || len(found) == 0 {
+		return
+	}
+
+	log.Info().
+		Strs("processes", found).
+		Msg("Log-only processes detected")
+
+	c.logOnlyLogged = true
 }
 
 func (c *ProcessChecker) warnBlacklist(found []blacklistEntry) {
@@ -103,35 +124,11 @@ func (c *ProcessChecker) warnBlacklist(found []blacklistEntry) {
 	c.blacklistWarned = true
 }
 
-func (c *ProcessChecker) warnMultipleInstances(count int) {
-	if c.instanceWarned {
-		return
-	}
-	if count < 2 {
-		log.Debug().
-			Int("count", count).
-			Msg("MaaEnd instance check passed")
-		return
-	}
-
-	log.Warn().
-		Int("count", count).
-		Msg("Multiple MaaEnd.exe instances detected")
-
-	maafocus.PrintLargeContentTrimNewline(
-		i18n.RenderHTML("tasker.multi_instance_warning", map[string]any{
-			"Count": count,
-		}),
-	)
-
-	c.instanceWarned = true
-}
-
-func scanProcesses() (found []blacklistEntry, maaendCount int) {
+func scanProcesses() (found []blacklistEntry, logOnly []string) {
 	procs, err := process.Processes()
 	if err != nil {
 		log.Warn().Err(err).Msg("Failed to enumerate processes")
-		return nil, 0
+		return nil, nil
 	}
 
 	seen := make(map[string]bool)
@@ -140,16 +137,17 @@ func scanProcesses() (found []blacklistEntry, maaendCount int) {
 		if err != nil {
 			continue
 		}
-		if strings.EqualFold(name, maaendExeName) {
-			maaendCount++
-		}
 		for _, entry := range blacklist {
 			if name == entry.keyword && !seen[entry.displayName] {
 				seen[entry.displayName] = true
 				found = append(found, entry)
 			}
 		}
+		if slices.Contains(logOnlyList, name) && !seen[name] {
+			seen[name] = true
+			logOnly = append(logOnly, name)
+		}
 	}
 
-	return found, maaendCount
+	return found, logOnly
 }

@@ -151,6 +151,7 @@
                                     44
                                 ],
                                 "expected": [
+                                    // "向目标移动" "R指定连续移动连接点" "离开滑索架"
                                     "移动",
                                     "连接点",
                                     "离开",
@@ -173,6 +174,7 @@
                                     44
                                 ],
                                 "expected": [
+                                    // "向目标移动" "R指定连续移动连接点" "离开滑索架"
                                     "移动",
                                     "连接点",
                                     "离开",
@@ -251,5 +253,14 @@
         "recognition": "DirectHit",
         "pre_delay": 0,
         "post_delay": 0
+    },
+    "MapNavigatorZiplineCaptureUid": {
+        "desc": "读不到当前账号标识时由 MapNavigator 调用，读取 UID 并写入 CurrentAccountIdentity",
+        "recognition": "DirectHit",
+        "pre_delay": 0,
+        "action": "Custom",
+        "custom_action": "CaptureUid",
+        "post_delay": 0,
+        "rate_limit": 0
     }
 }

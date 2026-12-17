@@ -11,6 +11,7 @@
             "controller": [
                 "ADB",
                 "CloudADB",
+                "CloudWeb",
                 "Linux-Gamescope",
                 "Linux-ScreenCast",
                 "Linux-Wlroots",
@@ -20,37 +21,26 @@
                 "Win32-Front"
             ],
             "option": [
-                "ExportInventory"
+                "ScreenFlawlessAndReport"
             ]
         }
     ],
     "option": {
-        "ExportInventory": {
+        "ScreenFlawlessAndReport": {
             "type": "switch",
-            "label": "$option.ExportInventory.label",
-            "description": "$option.ExportInventory.description",
+            "label": "$option.ScreenFlawlessAndReport.label",
+            "description": "$option.ScreenFlawlessAndReport.description",
             "cases": [
                 {
                     "name": "Yes",
                     "pipeline_override": {
+                        "EssenceFilterEntry": {
+                            "enabled": true
+                        },
                         "EssenceFilterInit": {
                             "attach": {
-                                "export_inventory": true
+                                "mode": "screen_and_report"
                             }
-                        },
-                        "EssenceFilterCheckItemOCRFallback": {
-                            "action": "StopTask"
-                        },
-                        "EssenceGridClickPending": {
-                            "on_error": [
-                                "EssenceFilterCheckItemOCRFallback"
-                            ]
-                        },
-                        "EssenceFilterMainFailed": {
-                            "action": "StopTask"
-                        },
-                        "EssenceFilterNavigateToInventory": {
-                            "action": "StopTask"
                         }
                     }
                 },
@@ -64,9 +54,12 @@
                         "SkipThumbDiscard"
                     ],
                     "pipeline_override": {
+                        "EssenceFilterEntry": {
+                            "enabled": true
+                        },
                         "EssenceFilterInit": {
                             "attach": {
-                                "export_inventory": false
+                                "mode": "filter"
                             }
                         }
                     }
@@ -402,7 +395,7 @@
         "FuturePromisingMinTotal": {
             "type": "input",
             "label": "$option.KeepFuturePromising.inputs.FuturePromisingMinTotal.label",
-            "description": "$option.KeepFuturePromising.inputs.FuturePromisingMinTotal.description",
+            "description": "$option.FuturePromisingMinTotal.description",
             "inputs": [
                 {
                     "name": "FuturePromisingMinTotal",

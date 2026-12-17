@@ -11,6 +11,7 @@
             "controller": [
                 "ADB",
                 "CloudADB",
+                "CloudWeb",
                 "Linux-Gamescope",
                 "Linux-ScreenCast",
                 "Linux-Wlroots",
@@ -25,6 +26,7 @@
                 "DailyClaimDeliveryJobsRewards",
                 "DailyEventRewards",
                 "DailyProtocolPassRewards",
+                "DailyExclusionZoneRebuildingRewards",
                 "DailyActivityFullWarning"
             ]
         }
@@ -74,6 +76,29 @@
                     }
                 }
             ]
+        },
+        "DailyExclusionZoneRebuildingRewards": {
+            "type": "switch",
+            "label": "$option.DailyExclusionZoneRebuildingRewards.label",
+            "cases": [
+                {
+                    "name": "Yes",
+                    "pipeline_override": {
+                        "DailyExclusionZoneRebuildingRewardSub": {
+                            "enabled": true
+                        }
+                    }
+                },
+                {
+                    "name": "No",
+                    "pipeline_override": {
+                        "DailyExclusionZoneRebuildingRewardSub": {
+                            "enabled": false
+                        }
+                    }
+                }
+            ],
+            "default_case": "No"
         },
         "DailyEventRewards": {
             "type": "switch",
@@ -287,6 +312,10 @@
             "cases": [
                 {
                     "name": "Yes",
+                    "option": [
+                        "CraftingCategory",
+                        "CraftingRounds"
+                    ],
                     "pipeline_override": {
                         "DailyTaskCreation": {
                             "enabled": true

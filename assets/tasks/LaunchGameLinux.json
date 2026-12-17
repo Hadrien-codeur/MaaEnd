@@ -3,10 +3,10 @@
         {
             "name": "LaunchGameLinux",
             "label": "$task.LaunchGameLinux.label",
-            "entry": "GameLauncherMain",
+            "entry": "GameLauncherLinuxEntry",
             "description": "$task.LaunchGameLinux.description",
             "group": [
-                "other_menu"
+                "game_launch"
             ],
             "controller": [
                 "Linux-Gamescope",

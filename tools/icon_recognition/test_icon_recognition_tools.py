@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import json
 import struct
 import tempfile
@@ -10,22 +8,23 @@ from catalog import build_catalog, write_catalog
 from download import (
     BIG_IMAGE_BASE_URL,
     DEFAULT_CACHE_ROOT,
-    DownloadJob,
     IMAGE_BASE_URL,
     ITEM_TABLE_NAME,
     WEAPON_TABLE_NAME,
     ZMDMAP_DATA_DIR,
+    DownloadJob,
     apply_item_blacklist,
     build_download_jobs,
     load_big_icon_ids,
     load_item_table,
     load_weapon_table,
-    validate_icon_png_bytes,
     merge_item_sources,
     prepare_item_map,
     prepare_weapon_map,
     relocate_rarity_changed_icons,
+    validate_icon_png_bytes,
 )
+from expected import merge_expected_results
 from fixed_items import FIXED_ITEMS, load_fixed_items
 from localization import (
     LOCALE_MAP,
@@ -36,10 +35,9 @@ from publish import (
     default_publish_paths,
     publish,
     publish_fixed_items,
-    sync_published_images,
     sync_published_big_images,
+    sync_published_images,
 )
-from expected import merge_expected_results
 from text import clean_text, validate_identifier
 from ui_icons.generate import select_items
 
@@ -189,9 +187,11 @@ class IconRecognitionToolsTest(unittest.TestCase):
             ),
         )
         for message, config in invalid_configs:
-            with self.subTest(message=message):
-                with self.assertRaisesRegex(ValueError, message):
-                    select_items({}, config)
+            with (
+                self.subTest(message=message),
+                self.assertRaisesRegex(ValueError, message),
+            ):
+                select_items({}, config)
 
     def test_relocate_rarity_changed_icon_preserves_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -244,7 +244,7 @@ class IconRecognitionToolsTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            for locale, (language, _) in LOCALE_MAP.items():
+            for locale, (_language, _) in LOCALE_MAP.items():
                 locale_path = paths.locale_root / f"{locale}.json"
                 locale_path.parent.mkdir(parents=True, exist_ok=True)
                 locale_path.write_text(
@@ -845,6 +845,54 @@ class IconRecognitionToolsTest(unittest.TestCase):
             self.assertFalse(
                 (asset_image_root / "3" / "item_liquid_acid.png").exists()
             )
+
+    def test_yuanyuan_manor_items_reach_catalog_and_locales(self) -> None:
+        for category_type, category in (("Dish", "客栈菜品"), ("Drink", "客栈饮品")):
+            with self.subTest(category_type=category_type), tempfile.TemporaryDirectory() as directory:
+                item_id = f"item_yuanyuan_manor_{category_type.lower()}"
+                names = {language: f"{category}-{language}" for language, _ in LOCALE_MAP.values()}
+                source = {
+                    item_id: self._mini_item(
+                        name=names["CN"],
+                        names=names,
+                        category=category,
+                        storageKind="YuanyuanManor",
+                        categoryType=category_type,
+                        iconId=item_id,
+                    )
+                }
+                items, removals = prepare_item_map(source, blacklist=())
+                self.assertEqual(removals, [])
+                self.assertEqual(items[item_id]["category"], category)
+
+                # 用本地图标替代网络下载，验证新分类能完整传递到发布目录和多语言名称。
+                image_root = Path(directory)
+                jobs, missing_icons = build_download_jobs(items, image_root)
+                self.assertEqual(missing_icons, [])
+                self.assertEqual(len(jobs), 1)
+                self.assertEqual(jobs[0].icon_id, item_id)
+                jobs[0].destination.parent.mkdir(parents=True, exist_ok=True)
+                jobs[0].destination.write_bytes(b"png")
+                catalog = build_catalog(items, image_root)
+                self.assertEqual(catalog[item_id]["category"], category)
+                self.assertEqual(catalog[item_id]["storageKind"], "YuanyuanManor")
+                self.assertEqual(catalog[item_id]["categoryType"], category_type)
+                for language, _ in LOCALE_MAP.values():
+                    self.assertEqual(
+                        build_locale_values(catalog, source, language),
+                        {f"iconRecognition.name.{item_id}": names[language]},
+                    )
+
+    def test_prepare_item_map_rejects_unknown_categories(self) -> None:
+        for storage_kind, category_type in (("FutureStorage", "Dish"), ("YuanyuanManor", "FutureCategory")):
+            with (
+                self.subTest(storage_kind=storage_kind, category_type=category_type),
+                self.assertRaisesRegex(ValueError, f"未知物品分类: {storage_kind}:{category_type}"),
+            ):
+                prepare_item_map(
+                    {"item_test": self._mini_item(storageKind=storage_kind, categoryType=category_type)},
+                    blacklist=(),
+                )
 
     def test_prepare_item_map_accepts_isolate_category_types(self) -> None:
         items, removals = prepare_item_map(

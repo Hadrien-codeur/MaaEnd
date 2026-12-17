@@ -2,8 +2,6 @@ package matchapi
 
 import (
 	"encoding/json"
-	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -23,67 +21,6 @@ var weaponTypeToID = map[string]int{
 	"Wand":       5,
 }
 
-func findDefaultDataDir() (string, error) {
-	if v := strings.TrimSpace(os.Getenv("MAAEND_ESSENCEFILTER_DATA_DIR")); v != "" {
-		if hasEssenceFilterFiles(v) {
-			return v, nil
-		}
-		return "", errors.New("MAAEND_ESSENCEFILTER_DATA_DIR is set but invalid (missing EssenceFilter data files)")
-	}
-
-	// Try from working directory and its parents.
-	wd, err := os.Getwd()
-	if err == nil {
-		base := wd
-		for i := 0; i < 8; i++ {
-			cand := filepath.Join(base, "data", "EssenceFilter")
-			if hasEssenceFilterFiles(cand) {
-				return cand, nil
-			}
-			parent := filepath.Dir(base)
-			if parent == base {
-				break
-			}
-			base = parent
-		}
-	}
-
-	// Try from executable dir as a fallback.
-	if exePath, err2 := os.Executable(); err2 == nil {
-		base := filepath.Dir(exePath)
-		for i := 0; i < 8; i++ {
-			cand := filepath.Join(base, "data", "EssenceFilter")
-			if hasEssenceFilterFiles(cand) {
-				return cand, nil
-			}
-			parent := filepath.Dir(base)
-			if parent == base {
-				break
-			}
-			base = parent
-		}
-	}
-
-	return "", errors.New("cannot resolve default EssenceFilter data dir (expected data/EssenceFilter with matcher_config.json, skill_pools.json, weapons_output.json, locations.json)")
-}
-
-// FindDefaultDataDir resolves the EssenceFilter data directory (same rules as NewDefaultEngine).
-func FindDefaultDataDir() (string, error) {
-	return findDefaultDataDir()
-}
-
-func hasEssenceFilterFiles(dir string) bool {
-	return fileExists(filepath.Join(dir, "matcher_config.json")) &&
-		fileExists(filepath.Join(dir, "skill_pools.json")) &&
-		fileExists(filepath.Join(dir, "weapons_output.json")) &&
-		fileExists(filepath.Join(dir, "locations.json"))
-}
-
-func fileExists(p string) bool {
-	_, err := os.Stat(p)
-	return err == nil
-}
-
 func loadMatcherConfig(dataDir string, locale string) (MatcherConfig, error) {
 	b, err := resource.ReadResource(filepath.Join(dataDir, "matcher_config.json"))
 	if err != nil {
@@ -91,9 +28,9 @@ func loadMatcherConfig(dataDir string, locale string) (MatcherConfig, error) {
 	}
 
 	var withRaw struct {
-		DataVersion        string            `json:"data_version"`
-		SimilarWordMap     map[string]string `json:"similarWordMap"`
-		SuffixStopwords    json.RawMessage   `json:"suffixStopwords"`
+		DataVersion        string                       `json:"data_version"`
+		SuffixStopwords    json.RawMessage              `json:"suffixStopwords"`
+		EssenceAliases     map[string]map[string]string `json:"essenceAliases"`
 		SuffixStopwordsMap map[string][]string
 	}
 
@@ -102,15 +39,10 @@ func loadMatcherConfig(dataDir string, locale string) (MatcherConfig, error) {
 		return MatcherConfig{}, err
 	}
 
-	cfg := MatcherConfig{
-		DataVersion:    withRaw.DataVersion,
-		SimilarWordMap: withRaw.SimilarWordMap,
-	}
-	if cfg.SimilarWordMap == nil {
-		cfg.SimilarWordMap = make(map[string]string)
-	}
+	cfg := MatcherConfig{DataVersion: withRaw.DataVersion}
 
 	loc := NormalizeInputLocale(locale)
+	cfg.EssenceAliases = withRaw.EssenceAliases[loc]
 
 	// Try to parse suffixStopwords as map first.
 	var stopMap map[string][]string
@@ -165,6 +97,7 @@ func pickSuffixStopwords(stopMap map[string][]string, locale string) []string {
 }
 
 type skillPoolJSON struct {
+	TermID  string `json:"term_id"`
 	ID      int    `json:"id"`
 	English string `json:"english"`
 	Chinese string `json:"chinese"`
@@ -265,6 +198,7 @@ func loadSkillPools(dataDir string, locale string) (SkillPools, error) {
 			en := pickSkillPoolEnglish(s)
 			out = append(out, SkillPool{
 				ID:      s.ID,
+				TermID:  s.TermID,
 				English: en,
 				Chinese: display, // locale display string used for matching (field name kept for JSON compat)
 			})
@@ -337,13 +271,16 @@ func pickLocalizedSkillSlice(m map[string][]string, locale string) []string {
 	return nil
 }
 
-func loadWeaponsOutputAndConvert(dataDir string, cfg MatcherConfig, pools SkillPools, locale string) ([]WeaponData, error) {
+// loadWeaponsOutputAndConvert also returns each weapon skill base name with its pool and ID.
+func loadWeaponsOutputAndConvert(dataDir string, cfg MatcherConfig, pools SkillPools, locale string) ([]WeaponData, essenceNames, error) {
 	var raw WeaponsOutputRaw
 	if err := resource.ReadJsonResource(filepath.Join(dataDir, "weapons_output.json"), &raw); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	weapons := make([]WeaponData, 0, len(raw))
+	names := essenceNames{}
+	conflicts := map[string]bool{}
 	loc := NormalizeInputLocale(locale)
 	for _, entry := range raw {
 		name := pickLocalizedString(entry.Names, loc)
@@ -374,6 +311,14 @@ func loadWeaponsOutputAndConvert(dataDir string, cfg MatcherConfig, pools SkillP
 		if !allOk {
 			continue
 		}
+		for i := 0; i < 3; i++ {
+			key := weaponSkillBaseName(skillStrs[i], loc)
+			ref := essenceRef{pool: i + 1, id: ids[i]}
+			if old, seen := names[key]; seen && old != ref {
+				conflicts[key] = true
+			}
+			names[key] = ref
+		}
 
 		typeID := weaponTypeToID[entry.WeaponType]
 		weapons = append(weapons, WeaponData{
@@ -385,8 +330,11 @@ func loadWeaponsOutputAndConvert(dataDir string, cfg MatcherConfig, pools SkillP
 			SkillsChinese: []string{canonicals[0], canonicals[1], canonicals[2]},
 		})
 	}
+	for key := range conflicts {
+		delete(names, key)
+	}
 
-	return weapons, nil
+	return weapons, names, nil
 }
 
 func loadLocations(dataDir string) ([]Location, error) {
@@ -433,14 +381,6 @@ func cleanDisplayToCanonical(display string, slot int, locale string, cfg Matche
 
 	candidates := []string{candidate, trimStopSuffix(cfg, candidate, loc)}
 
-	normCandidate := candidate
-	if loc == LocaleCN || loc == LocaleTC {
-		normCandidate = normalizeSimilar(cfg, candidate)
-	}
-	if normCandidate != candidate {
-		candidates = append(candidates, normCandidate)
-		candidates = append(candidates, trimStopSuffix(cfg, normCandidate, loc))
-	}
 	// Extra EN candidate: remove lightweight suffix token directly from OCR tail.
 	if loc == LocaleEN {
 		for _, suf := range stopwords {

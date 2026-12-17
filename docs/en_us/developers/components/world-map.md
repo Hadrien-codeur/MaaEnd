@@ -2,7 +2,7 @@
 
 WorldMap is a native C++ coordinate recognition system for the open world map. A node only states "which zone, which coordinate on that zone's base map"; WorldMap works out where that coordinate currently sits on screen, pans the map over if it has to, confirms that the named icon really is there, and hands the screen position back to the node. **What happens with that position is the node's own `action`** — a teleport point gets clicked, another use may only want the coordinate.
 
-It shares its template matching core and its base map images with [MapLocator](./map-locator.md). The difference: MapLocator reads the minimap and answers "where is the character", WorldMap reads the full screen map and answers "where is this coordinate drawn right now".
+It shares its template matching core, its local contrast normalisation and its base map images with [MapLocator](./map-locator.md). The difference: MapLocator reads the minimap and answers "where is the character", WorldMap reads the full screen map and answers "where is this coordinate drawn right now".
 
 - [Developer Manual - WorldMap World Map Recognition](#developer-manual---worldmap-world-map-recognition)
     - [MapFind](#mapfind)
@@ -14,9 +14,10 @@ It shares its template matching core and its base map images with [MapLocator](.
     - [Icon table](#icon-table)
     - [Wiring up teleport points](#wiring-up-teleport-points)
     - [How recognition works](#how-recognition-works)
-        - [Block voting](#block-voting)
+        - [Features and thresholds](#features-and-thresholds)
+        - [Tier layers](#tier-layers)
 
-WorldMap is a recognition layer. It only resolves a coordinate into a screen position on an already open map. Opening the map and switching layers are the job of the [SceneManager](../scene-manager.md) universal jump; the confirmation dialog afterwards is handled by the Pipeline. The zoom it sets itself, see below.
+WorldMap is a recognition layer. It only resolves a coordinate into a screen position on an already open map. Opening the map and switching layers are the job of the [SceneManager](../scene-manager.md) universal jump; the confirmation dialog afterwards is handled by the Pipeline. The zoom it sets itself, see below. A map sitting on a tier layer is solved too, see [Tier layers](#tier-layers).
 
 ---
 
@@ -45,8 +46,8 @@ Optional (`custom_recognition_param`):
 | -------------- | ------------ | ----------------------------------------------------------------------------------- |
 | `icon` | none | An icon name from the [icon table](#icon-table). Omit it to only solve the coordinate, confirming no icon at all |
 | `state` | `"unlocked"` | Which unlock state counts as a hit. Requires an icon carrying `gold_ratio` in the table, since nothing else tells the two states apart |
+| `tier` | none | The tier layer the map has already been switched to. When given, the viewport is solved on that tier only, see [Tier layers](#tier-layers) |
 | `max_attempts` | `4` | Recognition attempts. Panning the map is not charged against it |
-| `vote_grid` | `3` | When matching the whole window at once cannot solve the viewport, solve again with [block voting](#block-voting) at this grid size. Set to `1` to turn the fallback off |
 
 Thresholds, templates and calibrated scales never appear in the node: they belong to the icon and live in the icon table. A new kind of icon is one table entry, not a fistful of node parameters.
 
@@ -226,13 +227,15 @@ Four entries exist today:
 
 ## Wiring up teleport points
 
-Teleport nodes live in `assets/resource/pipeline/SceneManager/SceneTeleport<Zone>.json` and fill the `__ScenePrivateMapTeleportPickAnchor` slot; entry nodes live in `Interface/Scene<Zone>.json`, bind that slot and route through `__ScenePrivateMap<SubArea>EnterWorldAnchorWithPick`, which switches the map to its main layer, uses `all_of` to confirm that this really is that sub-area's map screen, and gives the zoom a head start on the way.
+Regular teleport anchors are generated from the camp data by `pnpm generate:SceneTeleport`: the `MapFind` nodes go to `assets/resource/pipeline/SceneManager/SceneTeleportAnchor.json` and the entry nodes to `Interface/SceneTeleportAnchor.json`. Coordinates and descs come from the camp data; sub-areas and entry names are registered in `anchors.json` under [`tools/pipeline-generate/SceneTeleport`](../../../../tools/pipeline-generate/SceneTeleport/README.md). Other icons such as base teleports are still hand-written in `SceneManager/SceneTeleport<Zone>.json` and `Interface/Scene<Zone>.json`, wired the same way.
+
+Teleport nodes fill the `__ScenePrivateMapTeleportPickAnchor` slot; entry nodes bind that slot and route through `__ScenePrivateMap<SubArea>EnterWorldAnchorWithPick`, which switches the map to its main layer, uses `all_of` to confirm that this really is that sub-area's map screen, and gives the zoom a head start on the way.
 
 The `[JumpBack]__ScenePrivateMapZoomOut` in `...EnterWorldAnchorWithPick` is a head start, not a requirement: `MapFind` calls `SceneMapZoomOutWithoutReco` on its own. When wiring up a new sub-area, copy an existing `...EnterWorldAnchorWithPick`; leaving it out costs nothing in recognition.
 
 The sub-area check lives on `...EnterWorldAnchorWithPick`; the `MapFind` node no longer repeats it — the `recognition` slot went to `MapFind`, and solving the viewport is itself the stronger test of "are we on this map at all".
 
-After adding points, two things are worth re-checking: every `MapFind` node is bound by exactly one entry node, and its `at` lies inside that zone's base map.
+After hand-writing points, two things are worth re-checking: every `MapFind` node is bound by exactly one entry node, and its `at` lies inside that zone's base map.
 
 Binding the wrong entry matters most, because the entry decides which sub-area the map gets switched to. Get it wrong and the viewport still solves (both sub-areas are on the same base map); the target simply lands far off screen, and the node pans all the way to the map edge before failing — nothing is misclicked, but a dozen seconds are burnt.
 
@@ -261,14 +264,24 @@ The unlock check runs on its own track. Locked and unlocked icons differ only in
 >
 > Once `icon` is given, icon confirmation is the sole basis for acting. A solved viewport is **not** enough to click on — however accurate the transform, it only says "if an icon is there, it should be at this position", not that one is. Missing an icon costs a retry; hitting the wrong one costs a click on another teleport point or on bare terrain, and the two are not equivalent. Without `icon` the node hands back a coordinate and makes no promise about it; wiring that to `Click` is clicking blind, so know what you are doing.
 
-### Block voting
+### Features and thresholds
 
-The viewport solve treats the whole search window as one template by default, and normalised correlation gives a single number for the whole window. When something covers part of it locally — the fog over unexplored ground, for instance — that one-tenth of the area drags the whole frame's score down, and the correct rung falls below the threshold with it.
+Both sides of the viewport solve go through local contrast normalisation before the normalised correlation, the same feature MapLocator uses on the minimap: each pixel becomes how much brighter it is than its neighbourhood of a few pixels, in units of that neighbourhood's variation. The overall brightness of the frame and its large light and dark areas are flattened out, what is compared is edges and ground texture, and dark areas count as much as bright ones. The screen is scaled to each rung first and normalised afterwards, so both sides measure their neighbourhoods in base-map pixels.
 
-Rather than give up there, the window is split into `vote_grid` × `vote_grid` blocks matched separately; each block's score surface is shifted back by that block's offset inside the window so they all agree on one window origin, then combined by a per-pixel median before taking the maximum. An occluded block is only a minority vote and gets outvoted by the rest — and this path never has to know what the occlusion looks like, so fog, weather, overlays and map markers all go through it alike.
+The zone base map is transparent outside the map and reads as black, while the game draws a grey backdrop there that is brighter than dark terrain. The light and dark sides of the coastline are therefore swapped against the screenshot, that edge correlates negatively once normalised, and when the outside covers a large part of the frame it is enough to sink the correct position's score. So the transparent area is filled with grey 34 when the base map is loaded, close to the backdrop in screenshots.
 
-It only runs after the whole-window attempt has already been rejected; a frame that solves normally never reaches it. The cost is one extra pass of matching, on a frame that was already going to pay for another pan and capture. Block side length has a floor, since a block too small carries no positioning information; a rung with fewer than four voting blocks is discarded entirely and left to the other scale rungs.
+The thresholds are a score of 0.30 and a delta of 0.02, where delta is the solved score minus the best coarse rung more than 6% away in scale. On a set of users' world-map failure screenshots, wrong positions scored at most 0.17 and correct ones at least 0.43, and 0.30 sits between them. When the whole window cannot be solved, the node nudges the map, captures again and solves again, rather than forcing another method onto the same frame.
 
-The position block voting reports is integer-pixel, with no sub-pixel extrapolation — a median surface is not a correlation surface, so extrapolating on it has no basis. The maximum is taken over the base map, so rounding costs under half a base-map pixel; that is one term of the total error, and whatever the match itself is off by comes on top of it. What ultimately bounds the position is icon confirmation, whose window is 10 base pixels.
+### Tier layers
 
-Block voting only changes how the viewport is solved; whatever it solves still has to pass icon confirmation, so the note above applies to it unchanged.
+When the map sits on a tier layer, that layer is lit, everything else is dimmed to about a third, and place names are hidden. Such a frame does not match the zone base map, so the whole base map cannot solve the viewport.
+
+So when `at` lies inside a tier, the viewport is first solved as if the map sat on that tier: the original tier image is pasted onto the base map where it belongs, with 300 base pixels around it, giving what the world map looks like with that layer selected, and matched with the same thresholds as the base map. If the score falls short, the frame is showing the main layer, and the base map is solved as described above. When `at` lies inside several overlapping tiers they are tried one by one, and if two of their solutions lie more than 10 base pixels apart the frame is rejected. When `at` lies in no tier the base map is used directly.
+
+The tier images are the same ones MapLocator uses (`MapLocator/<zone>/LvNNNTierMMM.png` and the like); where each sits on the base map is read from the zone table of the navigation pack `base.nav.gz`, once per zone the first time it is needed. `viewport_tier` in the recognition detail is the tier the viewport was solved on, and empty when the base map solved it.
+
+When the caller has already switched the map to a tier, name it with `tier`: the viewport is then solved on that tier only, neither picked from `at` nor falling back to the base map. This is how to write it when several tiers are stacked on the same spot (such as `IndieDg007Tier336` to `IndieDg007Tier338` in 首墩 (Shoudun)). The names are the same as `viewport_tier`: the tier image's file name without `.png`, with `LvNNNTierMMM` written as `<zone>_L<N>_<M>`. If the zone has no such tier, the node fails outright.
+
+With `tier` given, `at` and each candidate's `at` are in that tier image's own frame, i.e. the coordinates picked in the MapNavigator tool with that layer selected, the same convention as `target_tier` in `MapNavigateAction`; at runtime they are mapped back to the base map with the affine transform in the navigation pack. Without `tier`, coordinates stay in the zone's base map frame.
+
+When the map is on the main layer, the content of a tier (a cave under the tree canopy, say) is not on screen, so only the base map applies then.

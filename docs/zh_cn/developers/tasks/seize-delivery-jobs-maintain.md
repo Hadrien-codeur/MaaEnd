@@ -38,7 +38,7 @@
 
 ### 任务入口和来源筛选
 
-`SeizeDeliveryJobsMain` 先执行风险知悉拦截，再进入对应地图的仓储管理页面。进入委托列表后，`SeizeDeliveryJobsReadyToSeize` 依次检查已有委托、今日接单次数是否耗尽，以及当前地区筛选是否正确。
+`SeizeDeliveryJobsMain` 进入对应地图的仓储管理页面。进入委托列表后，`SeizeDeliveryJobsReadyToSeize` 依次检查今日接单次数是否耗尽，以及当前地区筛选是否正确。已有委托由任务入口 `SeizeDeliveryJobsCheckOngoingJob` 提前检查。
 
 当前来源与地图的关系如下（顺序即任务选项顺序）：
 
@@ -57,7 +57,7 @@
 
 聚合选项的终点范围由 `task-data.mjs` 按地图筛选 `candidatesRows` 生成：`AllUnlimited` 覆盖目录中的全部区域，`Unlimited` 覆盖 `map02`（武陵）的全部区域，`ValleyIVUnlimited` 覆盖 `map01`（四号谷地）的全部区域。新增区域会自动并入 `AllUnlimited`，另外两个聚合选项只在其所属地图新增区域时才变化。游戏内的「全部区域」筛选本身就跨两张地图，所以 `AllUnlimited` 只用一个仓储入口就够了；`Unlimited` 是为兼容历史用户配置而保留的武陵语义，键名保持不变。
 
-来源选项的 `pipeline_override` 是字段级替换，`task-data.mjs` 会整体替换 `SeizeDeliveryJobsMain.next` 和 `SeizeDeliveryJobsReadyToSeize.next`。因此这两个列表必须完整列出需要保留的节点：`SeizeDeliveryJobsGuard`（风险知悉拦截）、`SeizeDeliveryJobsExistDueTask`（已有委托检查）和 `SeizeDeliveryJobsFailedChanceExhausted`（今日接单上限检查）。漏写任何一个，对应检查都会静默失效——运行时生效的是覆盖后的列表，默认列表已被整体替换。
+来源选项的 `pipeline_override` 是字段级替换，`task-data.mjs` 会整体替换 `SeizeDeliveryJobsMain.next` 和 `SeizeDeliveryJobsReadyToSeize.next`。因此这两个列表必须完整列出需要保留的节点，例如 `SeizeDeliveryJobsReadyToSeize.next` 里的 `SeizeDeliveryJobsFailedChanceExhausted`（今日接单上限检查）。已有委托检查由任务入口 `SeizeDeliveryJobsCheckOngoingJob` 负责，不在这两条列表里。漏写需要保留的节点，对应检查会静默失效——运行时生效的是覆盖后的列表，默认列表已被整体替换。
 
 ### 不限制终点
 
@@ -113,9 +113,9 @@ SeizeDeliveryJobsScanTarget
 | `Disable` | 接单成功后结束；如果手上已有委托，提示同时只能接一个单并结束 |
 | `Tele` | 调用 `AutoDelivery`；需要取货时只快速传送到仓储附近 |
 | `TeleWalk` | 快速传送后走到仓储节点；可选是否优先使用滑索 |
-| `TeleWalkFetchDeliver` | 调用完整 `AutoDelivery`，自动判断取货/送货并完成委托；可配置风险知悉、滑索偏好和重复次数 |
+| `TeleWalkFetchDeliver` | 调用完整 `AutoDelivery`，自动判断取货/送货并完成委托；可配置滑索偏好和重复次数 |
 
-`TeleWalkFetchDeliver` 的重复次数通过 `SeizeDeliveryJobsMain.max_hit` 设置为 1、2 或 3。风险知悉选项默认为 No，`SeizeDeliveryJobsGuard` 会拦截自动走路流程；只有用户明确选择 Yes 才会放行。`AutoDeliveryAdapter.json` 只提供入口和 continuation anchor，送货路线、导航和完成委托的逻辑仍由公共 `AutoDelivery` 负责。
+`TeleWalkFetchDeliver` 的重复次数通过 `SeizeDeliveryJobsMain.max_hit` 设置为 1、2 或 3。`AutoDeliveryAdapter.json` 只提供入口和 continuation anchor，送货路线、导航和完成委托的逻辑仍由公共 `AutoDelivery` 负责。
 
 ## 数据和生成器
 
@@ -135,6 +135,9 @@ SeizeDeliveryJobsScanTarget
 | `endpoint-candidates-config.json` | `endpoint-candidates-template.jsonc` | `SeizeDeliveryJobsEndpointCandidates.json` | 否 |
 | `endpoint-dispatcher-config.json` | `endpoint-dispatcher-template.jsonc` | `SeizeDeliveryJobsEndpointDispatcher.json` | 否 |
 | `endpoint-filter-config.json` | `endpoint-filter-template.json` | `SeizeDeliveryJobsDestinations.json` | 否 |
+| `commission-adb-config.json` | `commission-adb-template.jsonc` | `resource_adb/.../SeizeDeliveryJobsCommission.json` | 否 |
+| `endpoint-candidates-adb-config.json` | `endpoint-candidates-adb-template.jsonc` | `resource_adb/.../SeizeDeliveryJobsEndpointCandidates.json` | 否 |
+| `endpoint-dispatcher-adb-config.json` | `endpoint-dispatcher-adb-template.jsonc` | `resource_adb/.../SeizeDeliveryJobsEndpointDispatcher.json` | 否 |
 | `task-config.json` | `task-template.jsonc` | `assets/tasks/SeizeDeliveryJobs.json` | 否 |
 
 生成时 `task-data.mjs` 调用 `syncSeizeDeliveryJobsLocales()`，向五个 `assets/locales/interface/*.json` 写入区域标签、终点标签和命中提示。区域标签只补缺失值；终点标签与命中提示每次生成都按 `endpoint-labels.json`（地点名或数据源收货人名称 + 方位）重写。
@@ -293,7 +296,7 @@ deliver_target_map01_lv006_03
 新地图需要逐项接入，建议按以下顺序检查：
 
 1. 确认 zmdmap 数据提供区域名称、所属仓储、地图 `u`/`v` 坐标和五种语言文本。
-2. 在 `tools/pipeline-generate/SeizeDeliveryJobs/commission-data.mjs` 的 `mapNames`、`mapLabels` 和 `depotTextNodes` 中补充新地图映射；每行会导出 `MapId`、`MapName`、`AreaName`、`DepotTextNode` 和 `Labels`。
+2. 在 `tools/pipeline-generate/SeizeDeliveryJobs/commission-data.mjs` 的 `mapNames` 与 `mapLabels` 中补充新地图映射；每行会导出 `MapId`、`MapName`、`AreaName` 和 `Labels`。
 3. 在 `task-template.jsonc` 中按现有地区级选项补一个新地图的「指定送货点」选项块（命名 `<地区名>Unlimited`，如 `ValleyIVUnlimited`），再在 `task-data.mjs` 的 `taskRows` 中补上该块引用的占位符 `<地区名>DeliveryPointOptions: deliveryPointOptionsOfMap("<MapId>")`——没人提供的占位符会以字面量留在产物里。来源 case、地区级 case 顺序和 locale 键序都会由数据源自动带上新地图，地区名从 `commission-data.mjs` 读取。该 case 的文案 `task.SeizeDeliveryJobsCommissionSource.cases.<地区名>Unlimited.label` **不会自动生成**，要手工补进五个 locale 文件。
 4. 确认 `Filter${MapName}.png` 存在，并**为新地图单独截一张调度券图**，放到 `assets/resource/image/SeizeDeliveryJobs/DepotNodePage/${MapName}Token.png`（并按第 5 步追加到 `template`）。尺寸与现有两张对齐（47×33，从 720p 截图原样裁剪），另外：
    - **锚点与现有模板一致**：Go 以调度券 box 为锚点、按固定偏移推导后续 roi，所以新模板的匹配 y 必须落在相同的行内相对位置。可用调度券卡片底边那条黄色横线的中心标定——现有两张图在各自匹配行的偏移都是 41.5~42.5px，裁偏几像素该行的奖励 roi 就会跟着偏。
@@ -301,7 +304,7 @@ deliver_target_map01_lv006_03
 5. 在手工 Pipeline 中接入新地图：
    - `SeizeDeliveryJobsCommon.json` 的 `__SeizeDeliveryJobsRecoCommissionToken.template` 追加新地图的调度券图；
    - `SeizeDeliveryJobs.json` 的默认 `Main.next` 和 `ReadyToSeize.next` 也补上新地图入口/筛选节点，让默认列表保持完整；运行时实际生效的是 `task-data.mjs` 按 case 覆盖后的 `next`；
-   - 确认对应 `SceneManager` 仓储入口和 `DeliveryJobsCheckLocalDepotNode${DepotTextNode}`（如 `DeliveryJobsCheckLocalDepotNodeWulingCityText`）已存在；`DepotTextNode` 的值本身已带 `Text` 后缀。
+   - 确认对应 `SceneManager` 仓储入口和 `DeliveryJobs` 生成的 `In{MapName}LocalDepotNode`（如 `InWulingLocalDepotNode`）已存在；它按本地区全部仓储节点判定，新地图的仓储节点由 `DeliveryJobs` 生成器按数据自动纳入。
 6. 执行 `pnpm generate:AutoDelivery`，再执行 `pnpm generate:SeizeDeliveryJobs`。
 7. 检查生成的区域门控、`MapFind zone` 和候选节点。如果同一区域的终点跨多个 `MapFind zone`，当前生成器会主动报错；需要先扩展区域分组模型和模板，不能把不同 zone 强行放进同一个候选（`candidates`）节点。
 
@@ -356,6 +359,29 @@ Go 从 `__SeizeDeliveryJobsMinReward.expected[0]` 读取任务输入，并把奖
 - 委托列表刷新后必须重新扫描，不能继续使用旧 box。
 
 如果新增分支会离开委托列表或刷新委托数据，必须明确接入 reset 节点，否则下一轮可能使用已经失效的动态点击坐标。
+
+## ADB / CloudADB / PlayCover 适配维护
+
+ADB 与 PlayCover 都加载 `resource_adb`（PlayCover 的触屏覆盖已并入其中）；CloudADB 在此基础上再加载 `resource_cloud`（云终末地的基础识别差异）。控制器白名单在 `task-template.jsonc` 中维护，改后需重新生成，不要只改 `assets/tasks/SeizeDeliveryJobs.json`。
+
+### 模板与行内偏移
+
+- 移动端模板位于 `assets/resource_adb/image/SeizeDeliveryJobs/DepotNodePage/`；触摸端刷新只用 `JobRefresh.png`，无 Hover 模板。
+- 调度券模板 `ValleyIVToken.png` / `WulingToken.png` 从完整、稳定的图案裁取，尺寸 50×37，再标定移动偏移。
+- `JobViewButton.png` 取按钮右侧完整圆角轮廓。
+- `find_target.go` 的 `rowOffsetsForController()` 按 `pienv.ControllerKind()` 选布局：`Adb`、`native_android`、`PlayCover`用移动偏移，其余用桌面偏移。
+- 移动偏移依次为：调度券 → 奖励 `[0, 31, 3, -13]`，奖励 → 出发地 `[-220, -40, 70, 15]`，奖励 → 接取 `[210, -9, 130, 20]`，奖励 → 查看位置 `[-220, -15, 80, 20]`。
+- Go 每次 OCR 都覆写 ROI；重标偏移时必须同时核验 `rowOffsetsForController()`。
+
+### 生成产物与关闭地图
+
+上表三个 `*-adb-config.json` 与基础配置共用数据源，由 `run-all.mjs SeizeDeliveryJobs` 一并生成 `resource_adb/pipeline/SeizeDeliveryJobs/` 下的覆盖；新增地区 / 区域时不要手改这些产物。
+
+移动端地图区域标题 ROI 与守卫冻结框统一为 `[40, 18, 280, 40]`；接取动作沿用基础冻结框 `[2, 164, 264, 103]`（覆盖接取成功页左侧的静态运送注意事项），不要改到箱体或底部动画横幅。`SeizeDeliveryJobsMapReadyToClose` 同时确认受支持区域与右上角 `CloseButtonType1`，返回关闭按钮的 box，只复用公共按钮识别，不执行其动作与流程。
+
+- ADB 的两个 `SeizeDeliveryJobsPressEscAfter*` 节点执行 BACK（key=4）。
+- CloudADB、PlayCover 不支持按键，将这两个节点覆盖为 `Click`（点击上述关闭按钮）。
+- 三种控制器关闭地图后先识别加载完成的委托列表，再接取或继续扫描；不引入硬延迟，也不调用 `__ScenePrivateAnyExit`。
 
 ## 常见问题与排查顺序
 

@@ -1,9 +1,12 @@
+#include <chrono>
 #include <cmath>
 #include <iostream>
+#include <optional>
 #include <stdexcept>
+#include <vector>
 
 #include "MapNavigator/navi_math.h"
-#include "MapNavigator/zipline_ride_machine.h"
+#include "MapNavigator/zipline/zipline_ride_machine.h"
 
 using namespace mapnavigator;
 
@@ -19,8 +22,6 @@ void Check(bool condition, const char* message)
 
 // Only observations and input effects are simulated; all stage transitions use production code.
 struct World final
-    : IZiplineObserver
-    , IZiplineActuator
 {
     std::optional<NaviPosition> fix;
     int launches = 0;
@@ -29,23 +30,19 @@ struct World final
     int yaw_turns = 0;
     bool mounted = true;
 
-    ZiplineObservation Observe(const std::vector<ZiplineNodeRef>&, bool) override
+    ZiplineObservation Observe() const
     {
         // Advance the observation past the launch settle window without sleeping or sending game input.
         return { .fix = fix, .at = std::chrono::steady_clock::now() + std::chrono::milliseconds(kZiplineLaunchSettleMs + 1) };
     }
 
-    MountVerdict CheckMounted() override
+    MountVerdict CheckMounted()
     {
         ++mount_checks;
         return mounted ? MountVerdict::OnTower : MountVerdict::OnGround;
     }
 
-    void ResetTracking() override {}
-
-    bool ResetPitchToMaximum() override { return true; }
-
-    std::optional<double> TurnYaw(double delta) override
+    std::optional<double> TurnYaw(double delta)
     {
         ++yaw_turns;
         if (fix) {
@@ -54,19 +51,13 @@ struct World final
         return delta;
     }
 
-    bool TurnPitch(double) override { return true; }
+    void FireLaunch() { ++launches; }
 
-    bool PressMount() override { return true; }
-
-    void FireLaunch() override { ++launches; }
-
-    void Dismount() override
+    void Dismount()
     {
         ++dismounts;
         mounted = false;
     }
-
-    void Wait(int32_t) override {}
 
     void Stand(const ZiplineNodeRef& node, double heading)
     {
@@ -74,34 +65,103 @@ struct World final
     }
 };
 
-void Launch(ZiplineRideMachine& ride, World& world, const ZiplineHopPlan& plan)
+World* g_world = nullptr;
+
+} // namespace
+
+namespace mapnavigator
 {
-    const int launches_before = world.launches;
-    world.Stand(plan.mount, NaviMath::CalcTargetRotation(plan.mount.x, plan.mount.y, plan.landing.x, plan.landing.y));
-    ride.Begin(plan);
-    for (int tick = 0; tick < 8 && ride.stage() != ZiplineStage::Fired; ++tick) {
-        ride.Tick(world, world);
-    }
-    Check(ride.stage() == ZiplineStage::Fired && world.launches == launches_before + 1, "must launch toward the first hop");
-    world.fix.reset();
-    for (int tick = 0; tick < kZiplineRideLostFixes; ++tick) {
-        ride.Tick(world, world);
-    }
-    Check(ride.stage() == ZiplineStage::Riding, "must confirm riding before relay");
+
+struct ZiplineIo
+{
+};
+
+ZiplineObservation ZiplineIoObserveTracked(ZiplineIo*, const std::vector<ZiplineNodeRef>&)
+{
+    return g_world->Observe();
 }
 
-HopCompleted Land(ZiplineRideMachine& ride, World& world, const ZiplineNodeRef& endpoint, bool relay)
+ZiplineObservation ZiplineIoObserveGlobal(ZiplineIo*, const std::vector<ZiplineNodeRef>& hints)
 {
+    return ZiplineIoObserveTracked(nullptr, hints);
+}
+
+MountVerdict ZiplineIoCheckMounted(ZiplineIo*)
+{
+    return g_world->CheckMounted();
+}
+
+void ZiplineIoResetTracking(ZiplineIo*) {}
+
+bool ZiplineIoResetPitchToMaximum(ZiplineIo*)
+{
+    return true;
+}
+
+std::optional<double> ZiplineIoTurnYaw(ZiplineIo*, double delta_deg)
+{
+    return g_world->TurnYaw(delta_deg);
+}
+
+bool ZiplineIoLowerPitchTo(ZiplineIo*, double)
+{
+    return true;
+}
+
+bool ZiplineIoPressMount(ZiplineIo*)
+{
+    return true;
+}
+
+void ZiplineIoFireLaunch(ZiplineIo*)
+{
+    g_world->FireLaunch();
+}
+
+void ZiplineIoDismount(ZiplineIo*)
+{
+    g_world->Dismount();
+}
+
+void ZiplineIoWait(ZiplineIo*, int32_t) {}
+
+} // namespace mapnavigator
+
+namespace
+{
+
+void Launch(ZiplineRide& ride, World& world, const ZiplineHopPlan& plan)
+{
+    g_world = &world;
+    ZiplineIo io;
+    const int launches_before = world.launches;
+    world.Stand(plan.mount, NaviMath::CalcTargetRotation(plan.mount.x, plan.mount.y, plan.landing.x, plan.landing.y));
+    BeginZiplineHop(&ride, plan, std::chrono::steady_clock::now());
+    for (int tick = 0; tick < 12 && ride.stage != ZiplineStage::Fired; ++tick) {
+        TickZiplineHop(&ride, &io);
+    }
+    Check(ride.stage == ZiplineStage::Fired && world.launches == launches_before + 1, "must launch toward the first hop");
+    world.fix.reset();
+    for (int tick = 0; tick < kZiplineRideLostFixes; ++tick) {
+        TickZiplineHop(&ride, &io);
+    }
+    Check(ride.stage == ZiplineStage::Riding, "must confirm riding before relay");
+}
+
+HopCompleted Land(ZiplineRide& ride, World& world, const ZiplineNodeRef& endpoint, bool relay)
+{
+    g_world = &world;
+    ZiplineIo io;
     if (relay) {
-        ride.SetRelayEndpoint(endpoint);
+        SetZiplineRelayEndpoint(&ride, endpoint);
     }
     world.Stand(endpoint, 0.0);
-    for (int tick = 0; tick < 20; ++tick) {
-        StageResult result = ride.Tick(world, world);
-        if (const auto* done = std::get_if<HopCompleted>(&result)) {
-            return *done;
+    for (int tick = 0; tick < 60; ++tick) {
+        const StageResult result = TickZiplineHop(&ride, &io);
+        if (result.kind == StageResultKind::HopCompleted) {
+            return result.hop_completed;
         }
-        Check(!std::holds_alternative<ChainAbandoned>(result), "landing must not abandon the chain");
+        Check(result.kind != StageResultKind::ChainAbandoned, "landing must not abandon the chain");
     }
     throw std::runtime_error("landing did not complete");
 }
@@ -113,14 +173,14 @@ void TestSegmentHandoff()
     const ZiplineNodeRef junction { .x = 530.25, .y = 1749.75 };
     const ZiplineNodeRef second { .x = 525.0, .y = 1699.5 };
     const ZiplineNodeRef finish { .x = 508.5, .y = 1652.25 };
-    ZiplineRideMachine ride;
+    ZiplineRide ride;
     World world;
     const ZiplineHopPlan first_segment { .mount = start, .landing = first, .chain_continues = true, .relay_hops = 9 };
     Launch(ride, world, first_segment);
     const HopCompleted intermediate = Land(ride, world, junction, true);
     Check(intermediate.still_on_tower && world.dismounts == 0, "intermediate segment must stay on tower");
-    Check(ride.TowerUnderfoot() && ride.TowerUnderfoot()->SameTower(junction), "underfoot must be the relay endpoint");
-    Check(!ride.TowerUnderfoot()->SameTower(first), "underfoot must not retain the first launch target");
+    Check(ZiplineTowerUnderfoot(ride) && ZiplineTowerUnderfoot(ride)->SameTower(junction), "underfoot must be the relay endpoint");
+    Check(!ZiplineTowerUnderfoot(ride)->SameTower(first), "underfoot must not retain the first launch target");
 
     const int mount_checks_before = world.mount_checks;
     const ZiplineHopPlan final_segment {
@@ -136,13 +196,13 @@ void TestSegmentHandoff()
     const HopCompleted done = Land(ride, world, finish, true);
     Check(!done.still_on_tower && world.dismounts == 1, "only the final endpoint may dismount");
     Check(world.yaw_turns == 1 && std::abs(world.fix->angle - 101.0) < 0.01, "final dismount must honor authored heading");
-    Check(!ride.TowerUnderfoot(), "no parked tower after final dismount");
-    Check(ride.ledger().size() == 2 && world.launches == 2, "two segments must produce two launches and records");
+    Check(!ZiplineTowerUnderfoot(ride), "no parked tower after final dismount");
+    Check(ride.ledger.size() == 2 && world.launches == 2, "two segments must produce two launches and records");
 }
 
 void TestSingleHop(bool continues)
 {
-    ZiplineRideMachine ride;
+    ZiplineRide ride;
     World world;
     const ZiplineHopPlan plan { .mount = { .x = 100.0, .y = 100.0 }, .landing = { .x = 200.0, .y = 100.0 }, .chain_continues = continues };
     Launch(ride, world, plan);
@@ -150,7 +210,7 @@ void TestSingleHop(bool continues)
     Check(done.still_on_tower == continues, "ordinary hop continuation changed");
     Check(world.dismounts == (continues ? 0 : 1), "ordinary hop dismount changed");
     if (continues) {
-        Check(ride.TowerUnderfoot() && ride.TowerUnderfoot()->SameTower(plan.landing), "ordinary intermediate tower changed");
+        Check(ZiplineTowerUnderfoot(ride) && ZiplineTowerUnderfoot(ride)->SameTower(plan.landing), "ordinary intermediate tower changed");
     }
 }
 

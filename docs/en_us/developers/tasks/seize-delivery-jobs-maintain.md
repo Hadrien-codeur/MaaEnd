@@ -38,7 +38,7 @@ See the [`tools/pipeline-generate` overview](../../../../tools/pipeline-generate
 
 ### Task Entry and Source Filtering
 
-`SeizeDeliveryJobsMain` handles the risk-acknowledgement gate, then enters the depot management page for the selected map. Once the job list is open, `SeizeDeliveryJobsReadyToSeize` checks, in order, for an existing job, an exhausted daily quota, and whether the current region filter is correct.
+`SeizeDeliveryJobsMain` enters the depot management page for the selected map. Once the job list is open, `SeizeDeliveryJobsReadyToSeize` checks, in order, for an exhausted daily quota and whether the current region filter is correct. Existing jobs are checked earlier by the task entry gate `SeizeDeliveryJobsCheckOngoingJob`.
 
 The current source-to-map mapping is (in task-option order):
 
@@ -57,7 +57,7 @@ The current source-to-map mapping is (in task-option order):
 
 `task-data.mjs` builds the aggregate destination sets from the map-filtered `candidatesRows`: `AllUnlimited` covers every area in the catalog, `Unlimited` covers every `map02` (Wuling) area, and `ValleyIVUnlimited` covers every `map01` (Valley IV) area. A new area joins `AllUnlimited` automatically; the other two aggregate cases change only when an area is added to the corresponding map. The in-game "all regions" filter already spans both maps, so `AllUnlimited` needs only one depot entry; `Unlimited` keeps its Wuling semantics for backward compatibility with saved user configs, and its key stays unchanged.
 
-A source case's `pipeline_override` replaces fields rather than appending to them: `task-data.mjs` replaces `SeizeDeliveryJobsMain.next` and `SeizeDeliveryJobsReadyToSeize.next` wholesale. Both lists must therefore list every node that needs to survive — `SeizeDeliveryJobsGuard` (risk acknowledgement), `SeizeDeliveryJobsExistDueTask` (existing-job check), and `SeizeDeliveryJobsFailedChanceExhausted` (daily-quota check). Omitting any of them silently disables that check, because the override is what runs and the default list has already been replaced.
+A source case's `pipeline_override` replaces fields rather than appending to them: `task-data.mjs` replaces `SeizeDeliveryJobsMain.next` and `SeizeDeliveryJobsReadyToSeize.next` wholesale. Both lists must therefore list every node that needs to survive, such as `SeizeDeliveryJobsFailedChanceExhausted` (daily-quota check) in `SeizeDeliveryJobsReadyToSeize.next`. The existing-job check belongs to the task entry gate `SeizeDeliveryJobsCheckOngoingJob`, so it is not in either list. Omitting a node that needs to survive silently disables that check, because the override is what runs and the default list has already been replaced.
 
 ### Without Destination Filtering
 
@@ -113,9 +113,9 @@ Each generated `SeizeDeliveryJobsEndpointFilter<EndpointId>` leaf is disabled by
 | `Disable` | Finish after accepting; an existing job produces the one-job-only message and finishes |
 | `Tele` | Call `AutoDelivery`; if pickup is needed, only use quick teleport to the depot area |
 | `TeleWalk` | Quick-teleport and walk to the depot; optionally prefer ziplines |
-| `TeleWalkFetchDeliver` | Call full `AutoDelivery` to decide pickup/delivery and complete the job; configure risk acknowledgement, ziplines, and repeat count |
+| `TeleWalkFetchDeliver` | Call full `AutoDelivery` to decide pickup/delivery and complete the job; configure ziplines and repeat count |
 
-`TeleWalkFetchDeliver` sets `SeizeDeliveryJobsMain.max_hit` to 1, 2, or 3 through the repeat-count option. Risk acknowledgement defaults to No, so `SeizeDeliveryJobsGuard` blocks the automatic walking flow; only an explicit Yes lets it through. `AutoDeliveryAdapter.json` only supplies entry points and continuation anchors. Shared `AutoDelivery` owns navigation, routes, and job completion.
+`TeleWalkFetchDeliver` sets `SeizeDeliveryJobsMain.max_hit` to 1, 2, or 3 through the repeat-count option. `AutoDeliveryAdapter.json` only supplies entry points and continuation anchors. Shared `AutoDelivery` owns navigation, routes, and job completion.
 
 ## Data and Generation
 
@@ -135,6 +135,9 @@ Both the area depot nodes and the destination nodes use the same catalog model a
 | `endpoint-candidates-config.json` | `endpoint-candidates-template.jsonc` | `SeizeDeliveryJobsEndpointCandidates.json` | No |
 | `endpoint-dispatcher-config.json` | `endpoint-dispatcher-template.jsonc` | `SeizeDeliveryJobsEndpointDispatcher.json` | No |
 | `endpoint-filter-config.json` | `endpoint-filter-template.json` | `SeizeDeliveryJobsDestinations.json` | No |
+| `commission-adb-config.json` | `commission-adb-template.jsonc` | `resource_adb/.../SeizeDeliveryJobsCommission.json` | No |
+| `endpoint-candidates-adb-config.json` | `endpoint-candidates-adb-template.jsonc` | `resource_adb/.../SeizeDeliveryJobsEndpointCandidates.json` | No |
+| `endpoint-dispatcher-adb-config.json` | `endpoint-dispatcher-adb-template.jsonc` | `resource_adb/.../SeizeDeliveryJobsEndpointDispatcher.json` | No |
 | `task-config.json` | `task-template.jsonc` | `assets/tasks/SeizeDeliveryJobs.json` | No |
 
 During task rendering, `task-data.mjs` calls `syncSeizeDeliveryJobsLocales()`, which writes area labels, destination labels, and match messages to the five `assets/locales/interface/*.json` files. Area labels only fill missing values; destination labels and match messages are rewritten on every run from `endpoint-labels.json` (location name or source recipient name, plus the direction).
@@ -293,7 +296,7 @@ Nothing needs manual editing beyond the upstream data. If the new area also brin
 A new map needs explicit wiring. Check the following in order:
 
 1. Confirm that zmdmap provides the area name, depot relation, map `u`/`v` coordinates, and five-language source text.
-2. Add the new `map` mapping to `mapNames`, `mapLabels`, and `depotTextNodes` in `tools/pipeline-generate/SeizeDeliveryJobs/commission-data.mjs`; each generated row exports `MapId`, `MapName`, `AreaName`, `DepotTextNode`, and `Labels`.
+2. Add the new `map` mapping to `mapNames` and `mapLabels` in `tools/pipeline-generate/SeizeDeliveryJobs/commission-data.mjs`; each generated row exports `MapId`, `MapName`, `AreaName`, and `Labels`.
 3. Add a region-level "Specify Delivery Point" option block for the new map in `task-template.jsonc`, following the existing ones and naming it `<MapName>Unlimited` (for example `ValleyIVUnlimited`), then add the placeholder it references to `taskRows` in `task-data.mjs` (`<MapName>DeliveryPointOptions: deliveryPointOptionsOfMap("<MapId>")`); a placeholder nobody provides is emitted verbatim. Source cases, region-level case order, and locale key order pick up the new map from the source data automatically, and the map name is read from `commission-data.mjs`. The case label `task.SeizeDeliveryJobsCommissionSource.cases.<MapName>Unlimited.label` is **not generated** and must be added by hand to the five locale files.
 4. Confirm that `Filter${MapName}.png` exists and **capture a dedicated Stock Bill image for the new map** at `assets/resource/image/SeizeDeliveryJobs/DepotNodePage/${MapName}Token.png` (then append it to `template` as in step 5). Match the size of the two existing images (47×33, cropped from the 720p screenshot as-is), and note two rules:
    - **Align the crop's anchor with the existing templates**: Go derives the following ROIs from the Stock Bill box via fixed offsets, so the new template's match y must land at the same row-relative position. Calibrate against the centre of the yellow line at the bottom edge of the Stock Bill card — both existing images sit 41.5~42.5 px above it in their matched rows, and a few pixels off shifts that row's reward ROI.
@@ -301,7 +304,7 @@ A new map needs explicit wiring. Check the following in order:
 5. Wire the new map into the hand-maintained Pipeline:
    - append the new map's Stock Bill image to `__SeizeDeliveryJobsRecoCommissionToken.template` in `SeizeDeliveryJobsCommon.json`;
    - also add the new map entry/filter nodes to the default `Main.next` and `ReadyToSeize.next` in `SeizeDeliveryJobs.json` so the default lists stay complete; the lists that actually run come from the per-case overrides in `task-data.mjs`;
-   - confirm that the corresponding SceneManager depot entry and `DeliveryJobsCheckLocalDepotNode${DepotTextNode}` (for example `DeliveryJobsCheckLocalDepotNodeWulingCityText`) exist; the `DepotTextNode` value already has the `Text` suffix.
+   - confirm that the corresponding SceneManager depot entry and the `DeliveryJobs`-generated `In{MapName}LocalDepotNode` (for example `InWulingLocalDepotNode`) exist; it matches on every depot node of the region, and the `DeliveryJobs` generator picks up a new map's depot nodes from the source data.
 6. Run `pnpm generate:AutoDelivery`, then `pnpm generate:SeizeDeliveryJobs`.
 7. Inspect the generated area gate, `MapFind zone`, and candidates. If destinations in one area span multiple `MapFind` zones, the generator intentionally fails; extend the area-grouping model and template first instead of putting different zones into one candidates node.
 
@@ -356,6 +359,29 @@ In destination-filter mode, `scannedJobItems` and `currentIndex` are temporary p
 - A refreshed job list must be scanned again; old dynamic boxes must never be reused.
 
 If a new branch leaves the job list or refreshes job data, connect it to an explicit reset node. Otherwise the next iteration may use stale dynamic click coordinates.
+
+## ADB / CloudADB / PlayCover Adaptation
+
+ADB and PlayCover both load `resource_adb` (PlayCover's touch overrides now live there); CloudADB additionally loads `resource_cloud`, the base recognition set for cloud builds. The controller allowlist lives in `task-template.jsonc`; regenerate after changing it instead of editing only `assets/tasks/SeizeDeliveryJobs.json`.
+
+### Templates and Row Offsets
+
+- Mobile templates live in `assets/resource_adb/image/SeizeDeliveryJobs/DepotNodePage/`. Touch refresh only needs `JobRefresh.png`, with no Hover template.
+- `ValleyIVToken.png` / `WulingToken.png` are complete, stable 50×37 crops; calibrate the mobile offsets from them.
+- `JobViewButton.png` uses the complete right-hand rounded edge.
+- `find_target.go` picks offsets via `rowOffsetsForController(pienv.ControllerKind())`: `Adb`, `native_android`, and `PlayCover` use the mobile offsets, all other types the desktop ones.
+- Mobile offsets are voucher → reward `[0, 31, 3, -13]`, reward → origin `[-220, -40, 70, 15]`, reward → accept `[210, -9, 130, 20]`, and reward → location `[-220, -15, 80, 20]`.
+- Go overrides every per-row OCR ROI at runtime; verify `rowOffsetsForController()` when re-calibrating.
+
+### Generated Overlays and Closing Maps
+
+The three `*-adb-config.json` configs in the table above share the base data sources; `run-all.mjs SeizeDeliveryJobs` generates their overlays under `resource_adb/pipeline/SeizeDeliveryJobs/`. Do not edit these artifacts when adding maps or areas.
+
+The mobile area-title ROI and dispatcher freeze target both use `[40, 18, 280, 40]`; acceptance keeps the base freeze target `[2, 164, 264, 103]` (it covers the static transport precautions on the left of the success screen), so do not move it onto the crate or the animated bottom banner. `SeizeDeliveryJobsMapReadyToClose` recognizes a supported area and the public `CloseButtonType1` and returns the close-button box, reusing only that recognition without running its actions or routing.
+
+- ADB's two `SeizeDeliveryJobsPressEscAfter*` nodes send BACK (key=4).
+- CloudADB and PlayCover do not support keys, so both nodes are overridden to `Click` (which clicks the close button above).
+- All three controllers recognize the loaded job list after closing the map before accepting or scanning again. No hard delays or private scene-node calls are introduced.
 
 ## Common Problems and Triage
 

@@ -13,31 +13,42 @@
                     "name": "KeymapInteract",
                     "label": "$option.KeymapGeneral.inputs.KeymapInteract.label",
                     "default": "F"
+                },
+                {
+                    "name": "KeymapTrackCurrentMission",
+                    "label": "$option.KeymapGeneral.inputs.KeymapTrackCurrentMission.label",
+                    "default": "V"
                 }
             ],
             "pipeline_override": {
-                "EnterCameraModeLongPress": {
+                "__TakePhotoHoldR": {
                     "key": "{KeymapUseCurrentQuickTool.primary}"
                 },
-                "EnterCameraModeKeyUp": {
+                "__TakePhotoKeyUp": {
                     "key": "{KeymapUseCurrentQuickTool.primary}"
                 },
-                "_AutoEcoFarmEnterCameraModeFallback": {
+                "__WorldToolSprayHoldR": {
                     "key": "{KeymapUseCurrentQuickTool.primary}"
                 },
-                "_AutoEcoFarmEnterCameraModeFallbackRelease": {
+                "__WorldToolSprayKeyUp": {
                     "key": "{KeymapUseCurrentQuickTool.primary}"
                 },
-                "_AutoEcoFarmEnterCameraModeFallbackReleaseOnError": {
+                "__WorldToolFillWaterHoldR": {
                     "key": "{KeymapUseCurrentQuickTool.primary}"
                 },
-                "AutoCollectClick": {
+                "__WorldToolFillWaterKeyUp": {
+                    "key": "{KeymapUseCurrentQuickTool.primary}"
+                },
+                "AutoCollectClickKey": {
                     "key": "{KeymapInteract.primary}"
                 },
                 "MapNavigatorInteract": {
                     "key": "{KeymapInteract.primary}"
                 },
                 "AutoSellPressStockRedistribution": {
+                    "key": "{KeymapInteract.primary}"
+                },
+                "VisitFriendsPressStockRedistribution": {
                     "key": "{KeymapInteract.primary}"
                 },
                 "AutoPickFalls": {
@@ -49,8 +60,8 @@
                 "ProtocolSpaceTouchExitTouch": {
                     "key": "{KeymapInteract.primary}"
                 },
-                "ProtocolSpaceTouchExitTouchRetry": {
-                    "key": "{KeymapInteract.primary}"
+                "AutoMissionNpcProxyTrackCurrentMission": {
+                    "key": "{KeymapTrackCurrentMission.primary}"
                 }
             }
         },
@@ -143,13 +154,114 @@
                 },
                 "__AutoFightActionSwitchCharacterOperators4": {
                     "key": "{KeymapFightSwitchOperator4.primary}"
+                },
+                "SwitchTeamOperatorPos1Press": {
+                    "key": "{KeymapFightSwitchOperator1.primary}"
+                },
+                "SwitchTeamOperatorPos2Press": {
+                    "key": "{KeymapFightSwitchOperator2.primary}"
+                },
+                "SwitchTeamOperatorPos3Press": {
+                    "key": "{KeymapFightSwitchOperator3.primary}"
+                },
+                "SwitchTeamOperatorPos4Press": {
+                    "key": "{KeymapFightSwitchOperator4.primary}"
+                }
+            }
+        },
+        "KeymapMove": {
+            "type": "hotkey",
+            "label": "$option.KeymapMove.label",
+            "hotkeys": [
+                {
+                    "name": "KeymapMoveForward",
+                    "label": "$option.KeymapMove.inputs.KeymapMoveForward.label",
+                    "default": "W"
+                },
+                {
+                    "name": "KeymapMoveBackward",
+                    "label": "$option.KeymapMove.inputs.KeymapMoveBackward.label",
+                    "default": "S"
+                },
+                {
+                    "name": "KeymapMoveLeft",
+                    "label": "$option.KeymapMove.inputs.KeymapMoveLeft.label",
+                    "default": "A"
+                },
+                {
+                    "name": "KeymapMoveRight",
+                    "label": "$option.KeymapMove.inputs.KeymapMoveRight.label",
+                    "default": "D"
+                }
+            ],
+            "pipeline_override": {
+                "__CharacterControllerAxisLongPressForwardAction": {
+                    "key": "{KeymapMoveForward.primary}"
+                },
+                "__CharacterControllerAxisLongPressBackwardAction": {
+                    "key": "{KeymapMoveBackward.primary}"
+                },
+                "__CharacterControllerAxisLongPressLeftAction": {
+                    "key": "{KeymapMoveLeft.primary}"
+                },
+                "__CharacterControllerAxisLongPressRightAction": {
+                    "key": "{KeymapMoveRight.primary}"
+                },
+                "__AutoFightActionMoveForwardKeyDown": {
+                    "key": "{KeymapMoveForward.primary}"
+                },
+                "__AutoFightActionMoveForwardKeyUp": {
+                    "key": "{KeymapMoveForward.primary}"
+                },
+                "__AutoFightActionMoveBackKeyDown": {
+                    "key": "{KeymapMoveBackward.primary}"
+                },
+                "__AutoFightActionMoveBackKeyUp": {
+                    "key": "{KeymapMoveBackward.primary}"
+                },
+                "__AutoFightActionMoveLeftKeyDown": {
+                    "key": "{KeymapMoveLeft.primary}"
+                },
+                "__AutoFightActionMoveLeftKeyUp": {
+                    "key": "{KeymapMoveLeft.primary}"
+                },
+                "__AutoFightActionMoveRightKeyDown": {
+                    "key": "{KeymapMoveRight.primary}"
+                },
+                "__AutoFightActionMoveRightKeyUp": {
+                    "key": "{KeymapMoveRight.primary}"
+                },
+                "GiftOperatorMoveResetForward": {
+                    "key": "{KeymapMoveForward.primary}"
+                },
+                "GiftOperatorMoveResetBackward": {
+                    "key": "{KeymapMoveBackward.primary}"
+                },
+                "GiftOperatorMoveBackward": {
+                    "key": "{KeymapMoveBackward.primary}"
+                },
+                "GiftOperatorBack": {
+                    "key": "{KeymapMoveBackward.primary}"
+                },
+                "MapNavigatorMoveForwardKey": {
+                    "key": "{KeymapMoveForward.primary}"
+                },
+                "MapNavigatorMoveBackwardKey": {
+                    "key": "{KeymapMoveBackward.primary}"
+                },
+                "MapNavigatorMoveLeftKey": {
+                    "key": "{KeymapMoveLeft.primary}"
+                },
+                "MapNavigatorMoveRightKey": {
+                    "key": "{KeymapMoveRight.primary}"
                 }
             }
         }
     },
     "global_option": [
         "KeymapGeneral",
-        "KeymapFight"
+        "KeymapFight",
+        "KeymapMove"
     ],
     "setting": [
         {
@@ -158,7 +270,8 @@
             "description": "$option.Keymap.description",
             "option": [
                 "KeymapGeneral",
-                "KeymapFight"
+                "KeymapFight",
+                "KeymapMove"
             ],
             "default_expand": false
         }

@@ -30,14 +30,9 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
-                "location",
                 "result"
             ],
             "properties": {
-                "location": {
-                    "type": "string",
-                    "pattern": "\\S"
-                },
                 "result": {
                     "enum": [
                         "select",
@@ -80,14 +75,9 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
-                "location",
                 "roi"
             ],
             "properties": {
-                "location": {
-                    "type": "string",
-                    "pattern": "\\S"
-                },
                 "roi": {
                     "description": "Current-goods slot ROI [x, y, width, height] supplied by the controller-specific Pipeline. Must be a positive square (width == height) because IconRecognition single_roi requires a square.",
                     "type": "array",
@@ -133,7 +123,8 @@
                         "strategy": {
                             "enum": [
                                 "rarity",
-                                "price"
+                                "price",
+                                "stock"
                             ]
                         }
                     }
@@ -143,14 +134,11 @@
                     "additionalProperties": false,
                     "required": [
                         "operation",
-                        "strategy"
+                        "minimum_unit_price"
                     ],
                     "properties": {
                         "operation": {
-                            "const": "configure_strategy"
-                        },
-                        "strategy": {
-                            "const": "stock"
+                            "const": "configure_minimum_price"
                         },
                         "minimum_unit_price": {
                             "type": "integer",
@@ -204,8 +192,7 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                        "operation",
-                        "location"
+                        "operation"
                     ],
                     "properties": {
                         "operation": {
@@ -214,27 +201,10 @@
                                 "commit",
                                 "out_of_stock"
                             ]
-                        },
-                        "location": {
-                            "type": "string",
-                            "pattern": "\\S"
                         }
                     }
                 }
             ]
-        },
-        "LocationPlanParam": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-                "location"
-            ],
-            "properties": {
-                "location": {
-                    "type": "string",
-                    "pattern": "\\S"
-                }
-            }
         }
     }
 }

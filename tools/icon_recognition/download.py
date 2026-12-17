@@ -4,34 +4,30 @@
 ``uv run zmdmap generate`` 本地生成）：条目自带多语言名字，所以不再下载 ``lang_*.json`` 那几份
 i18n 包（每份约 950 KB）。图标仍然只能从站点下载。
 
-图标走 httpx 的共享连接池并发下载：几百个图标共用一个 TLS 会话池，比每个文件重新握手快得多。
+图标用线程池并发下载；单个请求的超时与重试、条件请求（``ETag``）都走
+:mod:`tools.zmdmap.utils.http`，与下载 zmdmap 数据是同一套逻辑。
 """
 
-from __future__ import annotations
-
 import argparse
+import json
+import struct
+import sys
+import time
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from functools import lru_cache
-import hashlib
-import json
 from pathlib import Path
-import struct
-import sys
-import time
 from typing import Any
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
-import httpx
 import json5
-
+import requests
 from fixed_items import FIXED_ITEMS
 from text import clean_text, validate_identifier
 
 from tools.zmdmap import read_payload
-
+from tools.zmdmap.utils.http import download, get, metadata_path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 #: zmdmap 的数据目录：物品表与武器表的来源。
@@ -39,66 +35,14 @@ ZMDMAP_DATA_DIR = REPO_ROOT / "tools" / "zmdmap" / "data"
 ITEM_TABLE_NAME = "item_mini_table.json"
 WEAPON_TABLE_NAME = "weapons.json"
 # 图标与 zmdmap 数据一样从 voice.fz.wiki 取：同一个源站，但前置的 EdgeOne 有海外节点。
-IMAGE_BASE_URL = "https://voice.fz.wiki/output_image/itemicon"
-BIG_IMAGE_BASE_URL = "https://voice.fz.wiki/output_image/itemiconbig"
+IMAGE_ROOT_URL = "https://voice.fz.wiki/output_image"
+IMAGE_BASE_URL = f"{IMAGE_ROOT_URL}/itemicon"
+BIG_IMAGE_BASE_URL = f"{IMAGE_ROOT_URL}/itemiconbig"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-USER_AGENT = "MaaEnd-IconRecognition/1.0"
 DEFAULT_CACHE_ROOT = REPO_ROOT / "tools" / "icon_recognition" / ".cache" / "downloads"
+PUBLISHED_IMAGE_ROOT = REPO_ROOT / "assets/resource/image/IconRecognition"
 DEFAULT_BLACKLIST_PATH = Path(__file__).with_name("blacklist.json")
 BIG_ICON_IDS_PATH = Path(__file__).with_name("big_icon_ids.json")
-#: 共享连接池上限；要大于 `--workers`，否则线程会排队等连接。
-MAX_CONNECTIONS = 32
-#: httpx 自带的建连重试次数（只覆盖建连阶段）。
-CONNECT_RETRIES = 2
-#: 网络层瞬时失败的重试次数：CDN 会在并发下直接断开连接，重试一次通常就好。
-REQUEST_ATTEMPTS = 3
-#: 重试前的等待秒数，按次数递增。
-RETRY_BACKOFF = 1.0
-
-
-@lru_cache(maxsize=1)
-def http_client() -> httpx.Client:
-    """进程内共享的连接池客户端；线程池里的下载共用它复用连接。"""
-    return httpx.Client(
-        headers={"User-Agent": USER_AGENT},
-        follow_redirects=True,
-        limits=httpx.Limits(max_connections=MAX_CONNECTIONS),
-        transport=httpx.HTTPTransport(retries=CONNECT_RETRIES),
-    )
-
-
-def timeout_for(seconds: float) -> httpx.Timeout:
-    """单次请求超时；连接（含 TLS 握手）单独限时，握手卡住时不必把整个超时耗满。"""
-    return httpx.Timeout(seconds, connect=min(seconds, 20.0))
-
-
-def request_with_retry(
-    url: str,
-    *,
-    headers: Mapping[str, str] | None = None,
-    timeout: float,
-) -> httpx.Response:
-    """带瞬时失败重试的 GET：网络层错误与被断开都会重试，返回可用的响应。"""
-    for attempt in range(REQUEST_ATTEMPTS):
-        if attempt:
-            time.sleep(RETRY_BACKOFF * attempt)
-        try:
-            response = http_client().get(
-                url, headers=headers or {}, timeout=timeout_for(timeout)
-            )
-        except httpx.TransportError as error:
-            failure: Exception = error
-        else:
-            if response.status_code < 500:
-                return response
-            failure = httpx.HTTPStatusError(
-                f"{response.status_code} {response.reason_phrase}",
-                request=response.request,
-                response=response,
-            )
-    raise failure
-
-
 def load_big_icon_ids(path: Path = BIG_ICON_IDS_PATH) -> set[str]:
     ids = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(ids, list) or any(not isinstance(icon_id, str) for icon_id in ids):
@@ -168,6 +112,11 @@ CATEGORY_MAPPING = {
         "Producer": "生产工具",
         "PortableDevice": "随身装置",
     },
+    # zmdmap 的缘缘庄专属物品；普通可用饮品仍沿用 Normal:Usable。
+    "YuanyuanManor": {
+        "Dish": "客栈菜品",
+        "Drink": "客栈饮品",
+    },
     "Isolate": {},
 }
 
@@ -178,6 +127,8 @@ class DownloadJob:
     rarity: int
     url: str
     destination: Path
+    validate: Callable[[bytes], object] = validate_icon_png_bytes
+    published: Path | None = None
 
 
 def _category_name(storage_kind: str, category_type: str) -> str:
@@ -445,7 +396,7 @@ def prepare_item_map(
         # 按名字的文本 id 分组（上游是拿名字哈希去重的，哈希即文本 id 的函数）；
         # 没有 nameId 的旧数据退回用名字本身。
         duplicate_groups[(payload.get("nameId", payload["name"]), payload["iconId"])].append(item_id)
-    for (name, icon_id), member_ids in duplicate_groups.items():
+    for (_name, icon_id), member_ids in duplicate_groups.items():
         if len(member_ids) < 2:
             continue
         ordered_ids = sorted(member_ids, key=lambda item_id: (len(item_id), item_id))
@@ -567,7 +518,11 @@ def merge_item_sources(
 
 
 def build_download_jobs(
-    items: Mapping[str, Mapping[str, Any]], image_root: Path, *, image_base_url: str = IMAGE_BASE_URL
+    items: Mapping[str, Mapping[str, Any]],
+    image_root: Path,
+    *,
+    image_base_url: str = IMAGE_BASE_URL,
+    published_root: Path = PUBLISHED_IMAGE_ROOT,
 ) -> tuple[list[DownloadJob], list[dict[str, Any]]]:
     jobs_by_destination: dict[Path, DownloadJob] = {}
     missing_icons: list[dict[str, Any]] = []
@@ -586,12 +541,14 @@ def build_download_jobs(
             )
             continue
         validate_identifier(icon_id, field=f"{item_id}.iconId")
-        destination = image_root / str(rarity) / f"{icon_id}.png"
+        relative = Path(str(rarity)) / f"{icon_id}.png"
+        destination = image_root / relative
         job = DownloadJob(
             icon_id=icon_id,
             rarity=rarity,
             url=f"{image_base_url}/{quote(icon_id, safe='')}.png@raw",
             destination=destination,
+            published=published_root / relative,
         )
         previous = jobs_by_destination.get(destination)
         if previous is not None and previous.url != job.url:
@@ -628,8 +585,8 @@ def relocate_rarity_changed_icons(
             continue
 
         source = candidates[0]
-        source_metadata = _metadata_path(source)
-        destination_metadata = _metadata_path(destination)
+        source_metadata = metadata_path(source)
+        destination_metadata = metadata_path(destination)
         if destination.is_file():
             # 目标已存在时保留它，避免覆盖可能经过 CI 处理的图片。
             source.unlink()
@@ -645,84 +602,24 @@ def relocate_rarity_changed_icons(
     return moved
 
 
-def is_valid_png(path: Path) -> bool:
+def is_valid_png(path: Path, validate: Callable[[bytes], object] = validate_icon_png_bytes) -> bool:
     if not path.is_file():
         return False
     try:
-        validate_icon_png_bytes(path.read_bytes())
+        validate(path.read_bytes())
         return True
     except (OSError, ValueError):
         return False
 
 
-def _metadata_path(destination: Path) -> Path:
-    return destination.with_suffix(destination.suffix + ".meta.json")
-
-
-def fetch(
-    url: str,
-    destination: Path,
-    *,
-    timeout: float = 60,
-    validate_content: Callable[[bytes], Any] | None = None,
-) -> dict[str, Any]:
-    """来源地址未变化时使用条件请求；切换来源后重新下载并原子更新。"""
-
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    metadata_path = _metadata_path(destination)
-    metadata = (
-        json.loads(metadata_path.read_text(encoding="utf-8"))
-        if metadata_path.is_file()
-        else {}
-    )
-    headers = {}
-    if destination.is_file() and metadata.get("url") == url and (
-        validate_content is None or is_valid_png(destination)
-    ):
-        if isinstance(metadata.get("etag"), str):
-            headers["If-None-Match"] = metadata["etag"]
-        if isinstance(metadata.get("lastModified"), str):
-            headers["If-Modified-Since"] = metadata["lastModified"]
-    response = request_with_retry(url, headers=headers, timeout=timeout)
-    if response.status_code == 304 and destination.is_file():
-        return metadata
-    response.raise_for_status()
-    data = response.content
-    if validate_content is not None:
-        validate_content(data)
-    result: dict[str, Any] = {
-        "url": url,
-        "bytes": len(data),
-        "sha256": hashlib.sha256(data).hexdigest(),
-        "updatedAt": int(time.time()),
-    }
-    for source_key, output_key in (
-        ("ETag", "etag"),
-        ("Last-Modified", "lastModified"),
-    ):
-        if response.headers.get(source_key):
-            result[output_key] = response.headers[source_key]
-
-    temporary = destination.with_suffix(destination.suffix + ".part")
-    try:
-        temporary.write_bytes(data)
-        temporary.replace(destination)
-        metadata_path.write_text(
-            json.dumps(result, ensure_ascii=False, indent=4) + "\n",
-            encoding="utf-8",
-        )
-    finally:
-        temporary.unlink(missing_ok=True)
-    return result
-
-
 def _download_icon(job: DownloadJob, timeout: float) -> str:
-    previous = job.destination.read_bytes() if is_valid_png(job.destination) else None
-    fetch(
+    previous = job.destination.read_bytes() if is_valid_png(job.destination, job.validate) else None
+    download(
         job.url,
         job.destination,
         timeout=timeout,
-        validate_content=validate_icon_png_bytes,
+        validate=job.validate,
+        reuse_existing=lambda _: previous is not None,
     )
     return "skipped" if previous == job.destination.read_bytes() else "downloaded"
 
@@ -736,6 +633,7 @@ def download_images(
         raise ValueError("timeout 必须大于 0")
     downloaded = 0
     skipped = 0
+    preserved: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
     unpublished: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=workers) as executor:
@@ -758,17 +656,26 @@ def download_images(
                     "errorType": type(error).__name__,
                     "error": str(error),
                 }
-                # 404 是站点上没有这个图标（上游的缺口），不是下载失败：重试也不会出现。
-                if isinstance(error, httpx.HTTPStatusError) and error.response.status_code == 404:
+                # 任务只来自本轮表。已发布图下载失败时仅跳过图片更新，不回填缓存或改写元数据。
+                if job.published is not None and job.published.is_file():
+                    preserved.append(row)
+                elif (
+                    isinstance(error, requests.HTTPError)
+                    and error.response is not None
+                    and error.response.status_code == 404
+                ):
                     unpublished.append(row)
                 else:
                     failures.append(row)
     failures.sort(key=lambda row: (row["rarity"], row["iconId"]))
+    preserved.sort(key=lambda row: (row["rarity"], row["iconId"]))
     unpublished.sort(key=lambda row: (row["rarity"], row["iconId"]))
     return {
         "total": len(jobs),
         "downloaded": downloaded,
         "skipped": skipped,
+        "preserved": len(preserved),
+        "preservedIcons": preserved,
         "failed": len(failures),
         "failures": failures,
         "unpublished": len(unpublished),
@@ -791,7 +698,7 @@ def _write_json(path: Path, payload: Any) -> None:
 def probe_icon_downloadable(icon_id: str, *, timeout: float) -> bool:
     validate_identifier(icon_id, field="待探测 iconId")
     url = f"{IMAGE_BASE_URL}/{quote(icon_id, safe='')}.png@raw"
-    response = request_with_retry(url, timeout=timeout)
+    response = get(url, timeout=timeout)
     if response.status_code == 404:
         return False
     response.raise_for_status()
@@ -833,7 +740,9 @@ def run(
     report = download_images(jobs, workers=workers, timeout=timeout)
     big_icon_ids = load_big_icon_ids()
     big_items = {item_id: item for item_id, item in merged.items() if item.get("iconId") in big_icon_ids}
-    big_jobs, _ = build_download_jobs(big_items, root / "big_images", image_base_url=BIG_IMAGE_BASE_URL)
+    big_jobs, _ = build_download_jobs(
+        big_items, root / "big_images", image_base_url=BIG_IMAGE_BASE_URL, published_root=PUBLISHED_IMAGE_ROOT / "Big"
+    )
     if {job.icon_id for job in big_jobs} != big_icon_ids:
         raise ValueError("大图名单包含不在物品源数据中的 iconId")
     relocate_rarity_changed_icons(big_jobs, root / "big_images")
@@ -915,7 +824,7 @@ def main() -> int:
             f" unpublishedIcons），已跳过",
             file=sys.stderr,
         )
-    return 1 if report["failed"] else 0
+    return 1 if report["failed"] or report["bigImages"]["failed"] else 0
 
 
 if __name__ == "__main__":

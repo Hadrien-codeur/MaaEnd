@@ -13,7 +13,6 @@
                 "box_index": 1
             }
         },
-        "pre_delay": 0,
         "action": {
             "type": "Click",
             "param": {
@@ -26,13 +25,14 @@
             }
         },
         "post_wait_freezes": {
-            "time": 100,
+            "time": 200,
             "target": [
-                98,
-                135,
-                620,
-                291
-            ]
+                0,
+                0,
+                0,
+                0
+            ],
+            "timeout": 2000
         },
         "post_delay": 0,
         "rate_limit": 0,
@@ -108,14 +108,14 @@
             "RecoveryEmotionAssistWindowTitle"
         ],
         "pre_wait_freezes": {
-            "time": 100,
-            "target": "RecoveryEmotionAssistWindowTitle",
-            "target_offset": [
+            "time": 200,
+            "target": [
                 0,
                 0,
-                200,
-                250
-            ]
+                0,
+                0
+            ],
+            "timeout": 2000
         },
         "pre_delay": 0,
         "post_delay": 0,
@@ -154,12 +154,13 @@
         ],
         "pre_wait_freezes": {
             "time": 200,
-            "target_offset": [
-                -300,
+            "target": [
                 0,
                 0,
-                150
-            ]
+                0,
+                0
+            ],
+            "timeout": 2000
         },
         "pre_delay": 0,
         "post_delay": 0,
@@ -797,7 +798,6 @@
                 "roi": "[Anchor]RecoveryEmotionCurrentOperator",
                 // 完整原文：培养舱 I；保留编号 I 常见的 1 OCR 变体，仍匹配完整舱名。
                 "expected": [
-                    // @i18n-skip
                     "培养舱 I",
                     "培养舱I",
                     "培养舱Ⅰ",
@@ -834,7 +834,6 @@
                 "roi": "[Anchor]RecoveryEmotionCurrentOperator",
                 // 完整原文：制造舱 I；保留编号 I 常见的 1 OCR 变体，仍匹配完整舱名。
                 "expected": [
-                    // @i18n-skip
                     "制造舱 I",
                     "制造舱I",
                     "制造舱Ⅰ",
@@ -1005,14 +1004,14 @@
             }
         },
         "post_wait_freezes": {
-            "time": 100,
+            "time": 200,
             "target": [
-                540,
-                240,
-                540,
-                280
+                0,
+                0,
+                0,
+                0
             ],
-            "timeout": 1500
+            "timeout": 2000
         },
         "post_delay": 0,
         "rate_limit": 0,
@@ -1156,14 +1155,14 @@
             }
         },
         "post_wait_freezes": {
-            "time": 100,
+            "time": 200,
             "target": [
-                540,
-                240,
-                540,
-                280
+                0,
+                0,
+                0,
+                0
             ],
-            "timeout": 1500
+            "timeout": 2000
         },
         "post_delay": 0,
         "rate_limit": 0,
@@ -1212,14 +1211,14 @@
             }
         },
         "post_wait_freezes": {
-            "time": 100,
+            "time": 200,
             "target": [
-                540,
-                240,
-                540,
-                280
+                0,
+                0,
+                0,
+                0
             ],
-            "timeout": 1500
+            "timeout": 2000
         },
         "post_delay": 0,
         "rate_limit": 0,
@@ -1268,14 +1267,14 @@
             }
         },
         "post_wait_freezes": {
-            "time": 100,
+            "time": 200,
             "target": [
-                540,
-                240,
-                540,
-                280
+                0,
+                0,
+                0,
+                0
             ],
-            "timeout": 1500
+            "timeout": 2000
         },
         "post_delay": 0,
         "rate_limit": 0,
@@ -1429,7 +1428,16 @@
                 "box_index": 1
             }
         },
-        "pre_wait_freezes": 100,
+        "pre_wait_freezes": {
+            "time": 200,
+            "target": [
+                0,
+                0,
+                0,
+                0
+            ],
+            "timeout": 2000
+        },
         "pre_delay": 0,
         "action": {
             "type": "Click"
@@ -1473,7 +1481,16 @@
             "CloseButtonType1"
         ],
         "box_index": 1,
-        "pre_wait_freezes": 100,
+        "pre_wait_freezes": {
+            "time": 200,
+            "target": [
+                0,
+                0,
+                0,
+                0
+            ],
+            "timeout": 2000
+        },
         "pre_delay": 0,
         "action": {
             "type": "Click"

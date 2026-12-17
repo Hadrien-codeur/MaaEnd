@@ -11,15 +11,17 @@
             "__ScenePrivateMenuListEnterWorld",
             "__ScenePrivateTrialOfSwordmancyEnterWorld",
             "__ScenePrivateAnyEnterWorldSuccess",
+            "[JumpBack]__ScenePrivateCloudWebLogin",
             "[JumpBack]__ScenePrivateLogin",
             "[JumpBack]SceneNoticeRewardsUpgrade",
             "[JumpBack]SceneNoticeRewardsConfirm",
             "[JumpBack]__ScenePrivateLoginMonthlyPassConfirm",
             "[JumpBack]__ScenePrivateWorldSpaceExit",
+            "[JumpBack]__ScenePrivateWorldDialogLeave",
             "[JumpBack]__ScenePrivateWorldStorySkip",
             "[JumpBack]__ScenePrivateLoggedOutConfirm",
             "[JumpBack]SceneWaitLoadingExit",
-            "[JumpBack]__ScenePrivateScreenshotStableAbnormal",
+            "[JumpBack]__ScenePrivateWhiteScreen1",
             "[JumpBack]__ScenePrivateAnyExit"
         ]
     },
@@ -43,6 +45,19 @@
             "__ScenePrivateWorldFactoryDisableEnterFactoryActive",
             "__ScenePrivateWorldFactoryNotActiveEnterFactoryActive",
             "__ScenePrivateWorldDijiangEnterFactoryActive",
+            "[JumpBack]SceneAnyEnterWorld"
+        ]
+    },
+    "SceneEnterWorldExplore": {
+        "desc": "从任意界面进入大世界探索模式",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
+            "__ScenePrivateAnyEnterWorldExploreSuccess",
+            "__ScenePrivateWorldFactoryDisableEnterExplore",
+            "__ScenePrivateWorldFactoryActiveEnterExplore",
+            "__ScenePrivateWorldDijiangEnterExplore",
             "[JumpBack]SceneAnyEnterWorld"
         ]
     },
@@ -286,9 +301,9 @@
                 "recognition": "TemplateMatch",
                 "roi": [
                     0,
-                    -200,
+                    -400,
                     250,
-                    200
+                    400
                 ],
                 "template": [
                     "SceneManager/MapLayersOther.png"
@@ -345,7 +360,9 @@
                     200
                 ],
                 "template": [
-                    "SceneManager/LoadingIcon.png"
+                    "SceneManager/LoadingIcon.png",
+                    // 英文客户端的加载界面显示英文 logo，与中文图标不同
+                    "SceneManager/LoadingIconEnglish.png"
                 ]
             }
         },

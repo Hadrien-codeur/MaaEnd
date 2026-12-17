@@ -12,6 +12,7 @@ type WeaponData struct {
 
 // SkillPool is a canonical skill pool entry for a slot.
 type SkillPool struct {
+	TermID  string `json:"term_id,omitempty"`
 	ID      int    `json:"id"`
 	English string `json:"english"`
 	Chinese string `json:"chinese"`
@@ -56,12 +57,14 @@ type SkillCombinationSummary struct {
 	Count         int
 }
 
-// MatcherConfig is the data driving fuzzy OCR->skill-id mapping.
+// MatcherConfig holds matcher_config.json for one input locale.
 type MatcherConfig struct {
-	DataVersion        string              `json:"data_version"`
-	SimilarWordMap     map[string]string   `json:"similarWordMap"`
+	DataVersion string `json:"data_version"`
+	// SuffixStopwords map weapon skill names onto skill_pools.json names when loading weapons.
 	SuffixStopwords    []string            `json:"-"`
 	SuffixStopwordsMap map[string][]string `json:"suffixStopwords"`
+	// EssenceAliases maps a text shown or read on essences to a weapon skill name, for the input locale.
+	EssenceAliases map[string]string `json:"-"`
 }
 
 // EssenceFilterOptions is the subset of EssenceFilter attach options needed for matching.
@@ -105,6 +108,8 @@ const (
 	MatchExact
 	MatchFuturePromising
 	MatchSlot3Level3Practical
+	// MatchUnresolved: an OCR text is not a known affix name. Neither lock nor discard.
+	MatchUnresolved
 )
 
 // MatchResult is the single unified output of the matching engine.
@@ -117,11 +122,18 @@ type MatchResult struct {
 	SkillsChinese []string
 	Weapons       []WeaponData
 
+	// Levels are the OCR levels in slot1..slot3 order, i.e. reordered together with the
+	// skills when the engine infers slot pools from the OCR text.
+	Levels [3]int
+
 	// Extension rule detail — only populated for the corresponding Kind.
-	ExtLevelSum int // MatchFuturePromising: sum of three slot levels
-	ExtMinTotal int // MatchFuturePromising: required minimum
-	ExtSlot3Lv  int // MatchSlot3Level3Practical: matched slot-3 level
-	ExtMinLevel int // MatchSlot3Level3Practical: required minimum
+	ExtEquivTotal int // MatchFuturePromising: equivalent total level (see equivalentTotal)
+	ExtMinTotal   int // MatchFuturePromising: required minimum
+	ExtSlot3Lv    int // MatchSlot3Level3Practical: matched slot-3 level
+	ExtMinLevel   int // MatchSlot3Level3Practical: required minimum
+
+	// Unresolved lists the OCR texts that are not affix names (MatchUnresolved only).
+	Unresolved []string
 
 	// Final directives for pipeline.
 	ShouldLock    bool

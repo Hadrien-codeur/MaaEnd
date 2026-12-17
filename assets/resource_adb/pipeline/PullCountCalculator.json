@@ -15,22 +15,15 @@
             41
         ],
         "next": [
-            "PullCountCalculatorClickHeadhuntCloseADB"
+            "PullCountCalculatorClickArsenalExchange"
         ]
     },
-    "PullCountCalculatorClickHeadhuntCloseADB": {
-        "recognition": "DirectHit",
-        "action": {
-            "type": "Click",
-            "param": {
-                "target": [
-                    1221,
-                    42
-                ]
-            }
-        },
-        "next": [
-            "PullCountCalculatorEnterValuables"
+    "PullCountCalculatorGuaranteeQuotaOCR": {
+        "roi": [
+            1030,
+            5,
+            169,
+            57
         ]
     },
     "PullCountCalculatorInStashValuablesTabADB": {
@@ -76,12 +69,17 @@
             }
         }
     },
-    "PullCountCalculatorCarryToNextVoucherQuantityOCR": {
+    "PullCountCalculatorCarryToNextVoucherQuantityTextArea": {
         "roi_offset": [
-            -25,
-            84,
-            38,
-            -58
+            11,
+            97,
+            -22,
+            -84
+        ],
+        "upper": [
+            179,
+            1,
+            90
         ]
     },
     "PullCountCalculatorCarryToNextVoucherTitleOCR": {

@@ -17,11 +17,16 @@ const (
 	afterResolveDestinationNode  = "AutoDeliveryAfterResolveDestination"
 	areaTextNode                 = "AutoDeliveryCheckAreaText"
 	destinationTextNode          = "AutoDeliveryCheckDestinationText"
+	submitGoodsNode              = "AutoDeliverySubmitGoods"
 	submitGoodsTargetNode        = "AutoDeliveryCheckSubmitGoodsTarget"
 	submitGoodsButtonNode        = "AutoDeliveryCheckSubmitGoodsButton"
-	submitGoodsNameNode          = "AutoDeliveryCheckSubmitGoodsName"
+	submitGoodsNameNode          = "AutoDeliveryCheckSubmitGoodsNameText"
+	checkSkipChatReadyNode       = "AutoDeliveryCheckSkipChatReady"
+	closeRewardDialogNode        = "AutoDeliveryCloseRewardDialog"
 	// destinationZiplineRequiredFocusKey 是「只能坐滑索抵达、但用户选择步行」时讲给用户的原因。
 	destinationZiplineRequiredFocusKey = "autodelivery.focus.destination_zipline_required"
+	// destinationZiplineNavFailedFocusKey 是「只能坐滑索抵达、已开滑索但寻路失败」时提醒用户检查滑索坐标。
+	destinationZiplineNavFailedFocusKey = "autodelivery.focus.destination_zipline_nav_failed"
 )
 
 // AutoDeliveryResolveDestinationAction 根据 Pipeline OCR 文本或已确认的终点 ID 选择对应的生成路线节点。
@@ -168,12 +173,18 @@ func destinationDisplayName(dest destination) string {
 }
 
 func buildDestinationNavigationOverride(dest destination, options navigationOptions) map[string]any {
+	// 只能坐滑索抵达的终点寻路失败，多半是没导入滑索坐标或坐标已过期；其余终点写空 map，清掉上一单的提示。
+	navigateFocus := map[string]any{}
+	if dest.ZiplineOnly && options.Zip {
+		navigateFocus["Node.Action.Failed"] = i18n.T(destinationZiplineNavFailedFocusKey, destinationDisplayName(dest))
+	}
 	override := map[string]any{
 		navigateDestinationNode: map[string]any{
 			"custom_action": "SubTask",
 			"custom_action_param": map[string]any{
 				"sub": []string{selectRouteNode(dest.RouteNode, dest.ZipRouteNode, dest.FixedRouteNode, options, dest.WalkOnly)},
 			},
+			"focus": navigateFocus,
 		},
 		retryNavigateDestinationNode: map[string]any{
 			"enabled": false,
@@ -187,6 +198,12 @@ func buildDestinationNavigationOverride(dest destination, options navigationOpti
 				"sub": []string{dest.RetryRouteNode},
 			},
 		}
+	}
+
+	// 提交货物后的画面由终点类型决定：NPC 终点先进入对话，资源回收站终点直接弹出奖励结算框。
+	// 两个画面同时挂在 next 里时，另一类终点的识别框有机会抢先命中，所以这里按终点类型写死单一路径。
+	override[submitGoodsNode] = map[string]any{
+		"next": submitGoodsFlow(dest.Kind),
 	}
 
 	// 交货图标只有十几像素，周围还有别的角色时容易命中别人的交互提示。
@@ -231,4 +248,13 @@ func defaultDestinationFlow() []string {
 	return []string{
 		"AutoDeliveryReturnWorldAndNavigateDestination",
 	}
+}
+
+// submitGoodsFlow 返回提交货物后要先识别的画面：
+// 资源回收站终点没有对话，直接出奖励结算框；NPC 终点先进入对话，等跳过按钮稳定再点。
+func submitGoodsFlow(kind string) []string {
+	if kind == destinationKindRecycleBin {
+		return []string{closeRewardDialogNode}
+	}
+	return []string{checkSkipChatReadyNode}
 }

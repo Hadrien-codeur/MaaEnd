@@ -2,46 +2,13 @@
     "DailyTaskStart": {
         "desc": "日常任务入口",
         "pre_delay": 0,
-        "post_delay": 0,
-        "rate_limit": 0,
-        "next": [
-            "DailyTaskInMenu",
-            "[JumpBack]SceneEnterMenuOperationalManual"
-        ]
-    },
-    "DailyTaskInMenu": {
-        "desc": "在行动手册界面",
-        "recognition": "And",
-        "all_of": [
-            "InOperationalManual"
-        ],
-        "pre_delay": 0,
-        "post_delay": 0,
-        "rate_limit": 0,
-        "next": [
-            "DailyTaskEnterTab"
-        ]
-    },
-    "DailyTaskEnterTab": {
-        "desc": "进入日常任务标签",
-        "recognition": {
-            "type": "OCR",
-            "param": {
-                "roi": [
-                    150,
-                    100,
-                    1000,
-                    100
-                ],
-                "expected": [
-                    "日常",
-                    "Daily"
-                ]
-            }
+        "action": "Custom",
+        "custom_action": "SubTask",
+        "custom_action_param": {
+            "sub": [
+                "SceneEnterMenuOperationalManualDaily"
+            ]
         },
-        "pre_delay": 0,
-        "action": "Click",
-        "post_wait_freezes": 100,
         "post_delay": 0,
         "rate_limit": 0,
         "next": [
@@ -234,7 +201,6 @@
                     // 通行證等級提升，可前往查看獎勵
                     // Pass level up; go to the Protocol Pass for rewards
                     // 通行証レべルがアップしました。報酬をご確認ください。
-                    // @i18n-skip
                     "通行证等级提升",
                     "通行證等級提升",
                     "(?i)Pass\\s*level\\s*up",
@@ -419,11 +385,11 @@
         },
         "pre_delay": 0,
         "action": "Custom",
-        "custom_action": "SubTask",
+        "custom_action": "FailureCollectorRunTask",
         "custom_action_param": {
-            "sub": [
-                "CraftingStart"
-            ]
+            "key": "DailyRewards",
+            "task": "CraftingStart",
+            "failure_task": "DailyTaskCreationFailed"
         },
         "post_wait_freezes": 100,
         "post_delay": 0,
@@ -451,11 +417,11 @@
         },
         "pre_delay": 0,
         "action": "Custom",
-        "custom_action": "SubTask",
+        "custom_action": "FailureCollectorRunTask",
         "custom_action_param": {
-            "sub": [
-                "GearAssemblyStart"
-            ]
+            "key": "DailyRewards",
+            "task": "GearAssemblyStart",
+            "failure_task": "DailyTaskAssembleFailed"
         },
         "post_delay": 0,
         "next": [
@@ -482,11 +448,11 @@
         },
         "pre_delay": 0,
         "action": "Custom",
-        "custom_action": "SubTask",
+        "custom_action": "FailureCollectorRunTask",
         "custom_action_param": {
-            "sub": [
-                "WeaponUpgradeStart"
-            ]
+            "key": "DailyRewards",
+            "task": "WeaponUpgradeStart",
+            "failure_task": "DailyTaskUpgradeWeaponFailed"
         },
         "post_delay": 0,
         "next": [
@@ -513,16 +479,52 @@
         },
         "pre_delay": 0,
         "action": "Custom",
-        "custom_action": "SubTask",
+        "custom_action": "FailureCollectorRunTask",
         "custom_action_param": {
-            "sub": [
-                "OperatorLevelUpStart"
-            ]
+            "key": "DailyRewards",
+            "task": "OperatorLevelUpStart",
+            "failure_task": "DailyTaskLevelUpOperatorFailed"
         },
         "post_delay": 0,
         "next": [
             "DailyTaskStart"
         ]
+    },
+    "DailyTaskCreationFailed": {
+        "desc": "简易制作任务执行失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.DailyRewards.CreationFailed"
+        }
+    },
+    "DailyTaskAssembleFailed": {
+        "desc": "制造装备任务执行失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.DailyRewards.AssembleFailed"
+        }
+    },
+    "DailyTaskUpgradeWeaponFailed": {
+        "desc": "升级武器任务执行失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.DailyRewards.UpgradeWeaponFailed"
+        }
+    },
+    "DailyTaskLevelUpOperatorFailed": {
+        "desc": "干员升级任务执行失败提示",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0,
+        "focus": {
+            "Node.Recognition.Succeeded": "$task.DailyRewards.LevelUpOperatorFailed"
+        }
     },
     "DailyTaskComplete": {
         "action": {

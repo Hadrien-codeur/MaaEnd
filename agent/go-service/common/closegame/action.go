@@ -14,11 +14,17 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 )
 
+const gameProcessName = "Endfield.exe"
+
+// launcherProcessNames 列出各区服启动器的进程名；关闭游戏前逐个结束。
+var launcherProcessNames = []string{"Launcher.exe", "Games.exe"}
+
 type CloseGameAction struct{}
 
 var _ maa.CustomActionRunner = &CloseGameAction{}
 
 type closeGameSettingParam struct {
+	CloseLauncher          bool            `json:"CloseLauncher,omitempty"`
 	ApplyGameSetting       bool            `json:"ApplyGameSetting,omitempty"`
 	GameSettingRegion      string          `json:"GameSettingRegion,omitempty"`
 	GameSettingLanguage    string          `json:"GameSettingLanguage,omitempty"`
@@ -28,6 +34,7 @@ type closeGameSettingParam struct {
 	GraphicsQuality        int             `json:"GraphicsQuality"`
 	FrameRate              int             `json:"FrameRate"`
 	AutoHDR                string          `json:"AutoHDR,omitempty"`
+	MasterVolume           string          `json:"MasterVolume,omitempty"`
 }
 
 func parseUint32FromRaw(raw json.RawMessage) (uint32, bool) {
@@ -87,6 +94,7 @@ func loadAttach(ctx *maa.Context, nodeName string) closeGameSettingParam {
 	if wrapper.Attach.GameSettingDisplayType != "" {
 		params.GameSettingDisplayType = wrapper.Attach.GameSettingDisplayType
 	}
+	params.CloseLauncher = wrapper.Attach.CloseLauncher
 	params.ApplyGameSetting = wrapper.Attach.ApplyGameSetting
 	params.ResolutionWidth = wrapper.Attach.ResolutionWidth
 	params.ResolutionHeight = wrapper.Attach.ResolutionHeight
@@ -97,6 +105,7 @@ func loadAttach(ctx *maa.Context, nodeName string) closeGameSettingParam {
 	if wrapper.Attach.FrameRate != 0 {
 		params.FrameRate = wrapper.Attach.FrameRate
 	}
+	params.MasterVolume = wrapper.Attach.MasterVolume
 	if wrapper.Attach.AutoHDR != "" {
 		params.AutoHDR = wrapper.Attach.AutoHDR
 	}
@@ -129,33 +138,20 @@ func (a *CloseGameAction) Run(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 		return false
 	}
 
-	procs, err := process.Processes()
-	if err != nil {
-		log.Error().Err(err).Msg("CloseGameAction failed to enumerate processes")
+	// 先关启动器，再关游戏：启动器若仍在运行可能会重新拉起游戏进程。
+	if params.CloseLauncher {
+		for _, name := range launcherProcessNames {
+			if !killByName(name, true) {
+				return false
+			}
+		}
+	}
+
+	if !killByName(gameProcessName, false) {
 		return false
 	}
-
-	killedAny := false
-	for _, p := range procs {
-		name, err := p.Name()
-		if err != nil || !strings.EqualFold(name, "Endfield.exe") {
-			continue
-		}
-
-		killedAny = true
-		if err := p.Kill(); err != nil {
-			log.Error().Err(err).Msg("CloseGameAction failed to kill Endfield.exe")
-			return false
-		}
-	}
-
-	if killedAny {
-		log.Info().Msg("CloseGameAction: Endfield.exe killed")
-		if !waitEndfieldExit(ctx, 5*time.Second) {
-			return false
-		}
-	} else {
-		log.Info().Msg("CloseGameAction: Endfield.exe not running")
+	if !waitEndfieldExit(ctx, 5*time.Second) {
+		return false
 	}
 
 	if !params.ApplyGameSetting {
@@ -213,6 +209,11 @@ func (a *CloseGameAction) Run(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 		return false
 	}
 
+	if err := gamesetting.ApplyMasterVolume(params.GameSettingRegion, params.MasterVolume); err != nil {
+		log.Error().Err(err).Str("master_volume", params.MasterVolume).Msg("CloseGameAction: failed to apply game master volume")
+		return false
+	}
+
 	log.Info().
 		Str("region", params.GameSettingRegion).
 		Str("language", params.GameSettingLanguage).
@@ -221,6 +222,7 @@ func (a *CloseGameAction) Run(ctx *maa.Context, arg *maa.CustomActionArg) bool {
 		Int("graphics_quality", params.GraphicsQuality).
 		Int("frame_rate", params.FrameRate).
 		Str("auto_hdr", params.AutoHDR).
+		Str("master_volume", params.MasterVolume).
 		Msg("CloseGameAction: applied game settings")
 
 	return true
@@ -272,9 +274,61 @@ func isEndfieldRunning() (bool, error) {
 		if err != nil {
 			continue
 		}
-		if strings.EqualFold(name, "Endfield.exe") {
+		if strings.EqualFold(name, gameProcessName) {
 			return true, nil
 		}
 	}
 	return false, nil
+}
+
+// killByName 结束所有匹配进程名的进程；未找到视为成功。
+// withChildren 为 true 时先结束其直接子进程：启动器被强杀后，其 QtWebEngineProcess 子进程会残留并持续占用内存。
+// 枚举失败返回 false，由调用方终止整个 Action；Kill 失败仅记录警告（进程可能已随父进程结束而处于退出中），由后续等待退出逻辑兜底。
+func killByName(name string, withChildren bool) bool {
+	procs, err := process.Processes()
+	if err != nil {
+		log.Error().Err(err).Str("process", name).Msg("CloseGameAction failed to enumerate processes")
+		return false
+	}
+
+	killedAny := false
+	for _, p := range procs {
+		procName, err := p.Name()
+		if err != nil || !strings.EqualFold(procName, name) {
+			continue
+		}
+
+		killedAny = true
+		if withChildren {
+			killChildren(p, name)
+		}
+		if err := p.Kill(); err != nil {
+			log.Warn().Err(err).Str("process", name).Int32("pid", p.Pid).Msg("CloseGameAction failed to kill process")
+		}
+	}
+
+	if killedAny {
+		log.Info().Str("process", name).Msg("CloseGameAction: process killed")
+	} else {
+		log.Info().Str("process", name).Msg("CloseGameAction: process not running")
+	}
+	return true
+}
+
+// killChildren 结束 parent 的直接子进程；失败仅记录警告，不影响结束父进程。
+func killChildren(parent *process.Process, parentName string) {
+	children, err := parent.Children()
+	if err != nil {
+		log.Warn().Err(err).Str("process", parentName).Int32("pid", parent.Pid).Msg("CloseGameAction failed to list child processes")
+		return
+	}
+
+	for _, c := range children {
+		childName, _ := c.Name()
+		if err := c.Kill(); err != nil {
+			log.Warn().Err(err).Str("process", parentName).Int32("child_pid", c.Pid).Str("child", childName).Msg("CloseGameAction failed to kill child process")
+			continue
+		}
+		log.Info().Str("process", parentName).Int32("child_pid", c.Pid).Str("child", childName).Msg("CloseGameAction: child process killed")
+	}
 }

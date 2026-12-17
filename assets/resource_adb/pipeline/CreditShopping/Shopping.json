@@ -7,71 +7,15 @@
             25
         ]
     },
+    // 云端画面经视频压缩后，上限「/300」的灰字会有零星像素越过亮度阈值，把锚框从余额
+    // 拉到串尾。余额右端固定在 x=1128（3~5 位均左移），斜杠从 x≈1129 起，因此右边界卡
+    // 1128、上边界从 25 起（避开顶部亮色残影），锚框就只会框住余额本身。
     "CreditShoppingReserveCreditOCRInternalColor": {
         "roi": [
-            1037,
-            0,
-            160,
-            59
+            1070,
+            25,
+            59,
+            25
         ]
-    },
-    "ADBSpecial": {
-        "enabled": true
-    },
-    "CreditShoppingSwipeShelfDown": {
-        "desc": "货架滑动露出下方商品（ADB）",
-        "action": {
-            "type": "Swipe",
-            "param": {
-                "begin": [
-                    640,
-                    500
-                ],
-                "end": [
-                    640,
-                    300
-                ],
-                "duration": 500
-            }
-        },
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [
-                74,
-                103,
-                1131,
-                538
-            ],
-            "threshold": 0.98,
-            "timeout": 2000
-        }
-    },
-    "CreditShoppingSwipeShelfUp": {
-        "desc": "货架滑回首屏（ADB）",
-        "action": {
-            "type": "Swipe",
-            "param": {
-                "begin": [
-                    640,
-                    300
-                ],
-                "end": [
-                    640,
-                    500
-                ],
-                "duration": 500
-            }
-        },
-        "post_wait_freezes": {
-            "time": 300,
-            "target": [
-                74,
-                103,
-                1131,
-                538
-            ],
-            "threshold": 0.98,
-            "timeout": 2000
-        }
     }
 }

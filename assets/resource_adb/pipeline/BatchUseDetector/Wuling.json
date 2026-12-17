@@ -1,12 +1,4 @@
 {
-    "BatchUseDetectorFindWulingItem": {
-        "next": [
-            "BatchUseDetectorFindWulingDetector",
-            "BatchUseDetectorFindWulingCompass",
-            "[JumpBack]BatchUseDetectorSwipeNextPage",
-            "BatchUseDetectorFindNoItem"
-        ]
-    },
     "BatchUseDetectorFindWulingDetector": {
         "roi": [
             100,

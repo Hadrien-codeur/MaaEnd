@@ -1,0 +1,299 @@
+{
+    "CreditShoppingPriority1Discount": {
+        "desc": "优先购买1折扣。相对物品识别框，预写为 75% 及以上",
+        "recognition": "OCR",
+        "roi": "CreditShoppingPriority1Item",
+        "roi_offset": [
+            78,
+            -14,
+            -66,
+            -88
+        ],
+        "expected": [
+            "99",
+            "95",
+            "75"
+        ],
+        "only_rec": true,
+        "order_by": "Expected"
+    },
+    "CreditShoppingPriority2Discount": {
+        "desc": "优先购买2折扣。相对物品识别框，预写为 75% 及以上",
+        "recognition": "OCR",
+        "roi": "CreditShoppingPriority2Item",
+        "roi_offset": [
+            78,
+            -14,
+            -66,
+            -88
+        ],
+        "expected": [
+            "99",
+            "95",
+            "75"
+        ],
+        "only_rec": true,
+        "order_by": "Expected"
+    },
+    "CreditShoppingPriority3Discount": {
+        "desc": "优先购买3折扣。相对物品识别框，预写为 75% 及以上",
+        "recognition": "OCR",
+        "roi": "CreditShoppingPriority3Item",
+        "roi_offset": [
+            78,
+            -14,
+            -66,
+            -88
+        ],
+        "expected": [
+            "99",
+            "95",
+            "75"
+        ],
+        "only_rec": true,
+        "order_by": "Expected"
+    },
+    "CreditShoppingPriority1DiscountCannotAfford": {
+        "desc": "优先购买1买不起时的折扣。相对物品识别框，预写为 75% 及以上",
+        "recognition": "OCR",
+        "roi": "CreditShoppingPriority1Item",
+        "roi_offset": [
+            78,
+            -14,
+            -66,
+            -88
+        ],
+        "expected": [
+            "99",
+            "95",
+            "75"
+        ],
+        "only_rec": true,
+        "order_by": "Expected"
+    },
+    "CreditShoppingPriority2DiscountCannotAfford": {
+        "desc": "优先购买2买不起时的折扣。相对物品识别框，预写为 75% 及以上",
+        "recognition": "OCR",
+        "roi": "CreditShoppingPriority2Item",
+        "roi_offset": [
+            78,
+            -14,
+            -66,
+            -88
+        ],
+        "expected": [
+            "99",
+            "95",
+            "75"
+        ],
+        "only_rec": true,
+        "order_by": "Expected"
+    },
+    "CreditShoppingPriority3DiscountCannotAfford": {
+        "desc": "优先购买3买不起时的折扣。相对物品识别框，预写为 75% 及以上",
+        "recognition": "OCR",
+        "roi": "CreditShoppingPriority3Item",
+        "roi_offset": [
+            78,
+            -14,
+            -66,
+            -88
+        ],
+        "expected": [
+            "99",
+            "95",
+            "75"
+        ],
+        "only_rec": true,
+        "order_by": "Expected"
+    },
+    "CreditShoppingPriority1CanAfford": {
+        "desc": "优先购买1买得起。相对物品框",
+        "recognition": "ColorMatch",
+        "roi": "CreditShoppingPriority1Item",
+        "roi_offset": [
+            95,
+            132,
+            -92,
+            -114
+        ],
+        "method": 40,
+        "lower": [
+            0,
+            0,
+            70
+        ],
+        "upper": [
+            0,
+            2,
+            150
+        ],
+        "count": 30
+    },
+    "CreditShoppingPriority2CanAfford": {
+        "desc": "优先购买2买得起。相对物品框",
+        "recognition": "ColorMatch",
+        "roi": "CreditShoppingPriority2Item",
+        "roi_offset": [
+            95,
+            132,
+            -92,
+            -114
+        ],
+        "method": 40,
+        "lower": [
+            0,
+            0,
+            70
+        ],
+        "upper": [
+            0,
+            2,
+            150
+        ],
+        "count": 30
+    },
+    "CreditShoppingPriority3CanAfford": {
+        "desc": "优先购买3买得起。相对物品框",
+        "recognition": "ColorMatch",
+        "roi": "CreditShoppingPriority3Item",
+        "roi_offset": [
+            95,
+            132,
+            -92,
+            -114
+        ],
+        "method": 40,
+        "lower": [
+            0,
+            0,
+            70
+        ],
+        "upper": [
+            0,
+            2,
+            150
+        ],
+        "count": 30
+    },
+    "CreditShoppingPriority1CanNotAfford": {
+        "desc": "优先购买1买不起。相对物品框",
+        "recognition": "ColorMatch",
+        "roi": "CreditShoppingPriority1Item",
+        "roi_offset": [
+            95,
+            132,
+            -92,
+            -114
+        ],
+        "lower": [
+            200,
+            0,
+            0
+        ],
+        "upper": [
+            255,
+            150,
+            150
+        ],
+        "count": 20
+    },
+    "CreditShoppingPriority2CanNotAfford": {
+        "desc": "优先购买2买不起。相对物品框",
+        "recognition": "ColorMatch",
+        "roi": "CreditShoppingPriority2Item",
+        "roi_offset": [
+            95,
+            132,
+            -92,
+            -114
+        ],
+        "lower": [
+            200,
+            0,
+            0
+        ],
+        "upper": [
+            255,
+            150,
+            150
+        ],
+        "count": 20
+    },
+    "CreditShoppingPriority3CanNotAfford": {
+        "desc": "优先购买3买不起。相对物品框",
+        "recognition": "ColorMatch",
+        "roi": "CreditShoppingPriority3Item",
+        "roi_offset": [
+            95,
+            132,
+            -92,
+            -114
+        ],
+        "lower": [
+            200,
+            0,
+            0
+        ],
+        "upper": [
+            255,
+            150,
+            150
+        ],
+        "count": 20
+    },
+    "CreditShoppingShelfAnyCanAfford": {
+        "desc": "任意物品买得起。相对物品框，偏移与三档购买相同；行优先排序，直购按 上排左→右、下排左→右 的顺序取格",
+        "recognition": "ColorMatch",
+        "roi": "CreditShoppingShelfAnyItem",
+        "roi_offset": [
+            95,
+            132,
+            -92,
+            -114
+        ],
+        "method": 40,
+        "lower": [
+            0,
+            0,
+            70
+        ],
+        "upper": [
+            0,
+            2,
+            150
+        ],
+        "count": 30,
+        "order_by": "Vertical"
+    },
+    "CreditShoppingPriority1UnaffordableCondition": {
+        "desc": "优先购买1目标物品在架且买不起。与 AutoGetCreditsBuyPriority1 判据相同，但不被「自动获取信用点」开关覆写，供买不起提示使用",
+        "recognition": "And",
+        "all_of": [
+            "CreditShoppingPriority1Item",
+            "CreditShoppingPriority1CanNotAfford",
+            "CreditShoppingPriority1DiscountCannotAfford"
+        ],
+        "box_index": 0
+    },
+    "CreditShoppingPriority2UnaffordableCondition": {
+        "desc": "优先购买2目标物品在架且买不起。与 AutoGetCreditsBuyPriority2 判据相同，但不被「自动获取信用点」开关覆写，供买不起提示使用",
+        "recognition": "And",
+        "all_of": [
+            "CreditShoppingPriority2Item",
+            "CreditShoppingPriority2CanNotAfford",
+            "CreditShoppingPriority2DiscountCannotAfford"
+        ],
+        "box_index": 0
+    },
+    "CreditShoppingPriority3UnaffordableCondition": {
+        "desc": "优先购买3目标物品在架且买不起。与 AutoGetCreditsBuyPriority3 判据相同，但不被「自动获取信用点」开关覆写，供买不起提示使用",
+        "recognition": "And",
+        "all_of": [
+            "CreditShoppingPriority3Item",
+            "CreditShoppingPriority3CanNotAfford",
+            "CreditShoppingPriority3DiscountCannotAfford"
+        ],
+        "box_index": 0
+    }
+}

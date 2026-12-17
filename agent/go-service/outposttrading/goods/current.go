@@ -2,10 +2,12 @@ package goods
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
 	sellstrategy "github.com/MaaXYZ/MaaEnd/agent/go-service/outposttrading/goods/strategy"
+	"github.com/MaaXYZ/MaaEnd/agent/go-service/outposttrading/internal/location"
 	"github.com/MaaXYZ/MaaEnd/agent/go-service/pkg/iconrecognition"
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 	"github.com/rs/zerolog/log"
@@ -14,7 +16,7 @@ import (
 const currentGoodsRecognitionName = "OutpostTradingCurrentGoods"
 
 type currentGoodsRecognitionParam struct {
-	Location string `json:"location"`
+	Location string `json:"-"`
 	ROI      []int  `json:"roi"`
 }
 
@@ -36,7 +38,7 @@ func (r *CurrentGoodsRecognition) Run(ctx *maa.Context, arg *maa.CustomRecogniti
 	if ctx == nil || arg == nil || arg.Img == nil {
 		return nil, false
 	}
-	param, err := parseCurrentGoodsRecognitionParam(arg.CustomRecognitionParam)
+	param, err := parseCurrentGoodsRecognitionParam(arg.CustomRecognitionParam, ctx)
 	if err != nil {
 		log.Error().Err(err).Str("component", currentGoodsRecognitionName).Msg("invalid params")
 		return nil, false
@@ -86,7 +88,7 @@ func (r *CurrentGoodsRecognition) Run(ctx *maa.Context, arg *maa.CustomRecogniti
 			Msg("current goods icon recognition failed")
 		return nil, false
 	}
-	parsed, _, err := iconrecognition.ParseRecognitionDetail(detail)
+	parsed, err := iconrecognition.NewRecognitionDetail(detail)
 	if err != nil {
 		log.Warn().Err(err).
 			Str("component", currentGoodsRecognitionName).
@@ -94,28 +96,29 @@ func (r *CurrentGoodsRecognition) Run(ctx *maa.Context, arg *maa.CustomRecogniti
 			Msg("failed to parse current goods icon recognition detail")
 		return nil, false
 	}
+	matches, matchErr := parsed.All().Matches()
+	var detailErr *iconrecognition.DetailError
+	errors.As(matchErr, &detailErr)
 	// no_match 表示识别正常完成但没有候选达到阈值，交由 Pipeline 回落到换货流程。
-	if isCurrentGoodsNoMatch(parsed.Error) {
+	if isCurrentGoodsNoMatch(detailErr) {
 		log.Debug().
 			Str("component", currentGoodsRecognitionName).
 			Str("location", param.Location).
 			Msg("current goods slot is empty or unrecognized")
 		return nil, false
 	}
-	if parsed.Error != nil {
-		log.Warn().
+	if matchErr != nil {
+		log.Warn().Err(matchErr).
 			Str("component", currentGoodsRecognitionName).
 			Str("location", param.Location).
-			Str("error_code", string(parsed.Error.Code)).
-			Str("error_message", parsed.Error.Message).
 			Msg("current goods icon recognition returned error")
 		return nil, false
 	}
-	if !parsed.Matched || len(parsed.Matches) == 0 {
+	if len(matches) == 0 {
 		return nil, false
 	}
 
-	match := parsed.Matches[0]
+	match := matches[0]
 	if !currentGoodsMatchesSelection(param.Location, match.ItemID, groups, policy) {
 		log.Debug().
 			Str("component", currentGoodsRecognitionName).
@@ -143,15 +146,16 @@ func isCurrentGoodsNoMatch(detailErr *iconrecognition.DetailError) bool {
 	return detailErr != nil && detailErr.Code == iconrecognition.ErrorCodeNoMatch
 }
 
-func parseCurrentGoodsRecognitionParam(raw string) (*currentGoodsRecognitionParam, error) {
+func parseCurrentGoodsRecognitionParam(raw string, ctx *maa.Context) (*currentGoodsRecognitionParam, error) {
 	var param currentGoodsRecognitionParam
 	if err := json.Unmarshal([]byte(raw), &param); err != nil {
 		return nil, fmt.Errorf("unmarshal custom_recognition_param: %w", err)
 	}
-	param.Location = strings.TrimSpace(param.Location)
-	if param.Location == "" {
-		return nil, fmt.Errorf("location is empty")
+	resolved, err := location.Resolve(ctx)
+	if err != nil {
+		return nil, err
 	}
+	param.Location = resolved
 	if len(param.ROI) != 4 {
 		return nil, fmt.Errorf("roi length is %d, expected 4", len(param.ROI))
 	}

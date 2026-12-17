@@ -93,7 +93,7 @@
         "post_delay": 0,
         "rate_limit": 0
     },
-    "CheckCloudrestEcoSiteJob": {
+    "CheckCloudrestEcoSiteJobText": {
         "desc": "检查栖云生态点委托是否可以接取",
         "recognition": "OCR",
         "roi": "CheckCloudrestEcoSiteIcon",
@@ -162,7 +162,7 @@
         "all_of": [
             "CheckCloudrestEcoSiteText",
             "CheckCloudrestEcoSiteIcon",
-            "CheckCloudrestEcoSiteJob"
+            "CheckCloudrestEcoSiteJobText"
         ],
         "box_index": 2,
         "pre_delay": 0,
@@ -234,7 +234,7 @@
         "desc": "栖云生态点任务已经在追踪中",
         "recognition": "And",
         "all_of": [
-            "AlreadyTrackedMissionButton",
+            "CheckAlreadyTrackingText",
             "InCloudrestEcoSiteMission"
         ],
         "pre_delay": 0,
@@ -351,7 +351,7 @@
         "custom_recognition_param": {
             "zone_id": "Wuling_Base",
             "target": [
-                598,
+                694,
                 2336,
                 60,
                 48
@@ -371,7 +371,7 @@
         "custom_action": "SubTask",
         "custom_action_param": {
             "sub": [
-                "SceneEnterWorldWulingMarkerStone3"
+                "SceneEnterWorldWulingMarkerStoneRestrictedArea"
             ]
         },
         "post_delay": 0,
@@ -394,21 +394,21 @@
                 {
                     "action": "NAVMESH",
                     "target": [
-                        636.32,
+                        732.32,
                         2331.84
                     ]
                 },
                 {
                     "action": "NAVMESH",
                     "target": [
-                        590.94,
+                        686.94,
                         2346.75
                     ]
                 },
                 {
                     "action": "NAVMESH",
                     "target": [
-                        430.6,
+                        526.6,
                         2398.33
                     ]
                 },
@@ -447,7 +447,7 @@
                 {
                     "action": "NAVMESH",
                     "target": [
-                        430.6,
+                        526.6,
                         2398.33
                     ]
                 },
@@ -475,12 +475,12 @@
         "desc": "在栖云生态点任务拍照点开始拍照",
         "pre_delay": 0,
         "anchor": {
-            "EnvironmentMonitoringBackToTerminal": "EnvironmentMonitoringGoToMarkerStoneMonitoringTerminal"
+            "TakePhotoDone": "EnvironmentMonitoringGoToMarkerStoneMonitoringTerminal"
         },
         "post_delay": 0,
         "rate_limit": 0,
         "next": [
-            "EnvironmentMonitoringTakePhoto"
+            "TakePhoto"
         ]
     }
 }

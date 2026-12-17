@@ -25,6 +25,13 @@ type ValuableDepotFilters struct {
 	Weapon         ItemFilter
 }
 
+// YuanyuanManorFilters 提供 YuanyuanManor 存储下的合法分类过滤器。
+type YuanyuanManorFilters struct {
+	Any   ItemFilter
+	Dish  ItemFilter
+	Drink ItemFilter
+}
+
 // IsolateFilters 提供 Isolate 存储下的合法分类过滤器。
 type IsolateFilters struct {
 	Any           ItemFilter
@@ -42,6 +49,7 @@ type IsolateFilters struct {
 type StorageFilters struct {
 	Normal        NormalFilters
 	ValuableDepot ValuableDepotFilters
+	YuanyuanManor YuanyuanManorFilters
 	Isolate       IsolateFilters
 }
 
@@ -64,6 +72,11 @@ func StorageFilter() StorageFilters {
 			CommercialItem: ItemFilter("ValuableDepot:CommercialItem"),
 			SpecialItem:    ItemFilter("ValuableDepot:SpecialItem"),
 			Weapon:         ItemFilter("ValuableDepot:Weapon"),
+		},
+		YuanyuanManor: YuanyuanManorFilters{
+			Any:   ItemFilter("YuanyuanManor:*"),
+			Dish:  ItemFilter("YuanyuanManor:Dish"),
+			Drink: ItemFilter("YuanyuanManor:Drink"),
 		},
 		Isolate: IsolateFilters{
 			Any:           ItemFilter("Isolate:*"),

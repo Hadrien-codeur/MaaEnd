@@ -1,12 +1,4 @@
 {
-    "BatchUseDetectorFind${LocationId}Item": {
-        "next": [
-            "BatchUseDetectorFind${Detector}",
-            "BatchUseDetectorFind${Compass}",
-            "[JumpBack]BatchUseDetectorSwipeNextPage",
-            "BatchUseDetectorFindNoItem"
-        ]
-    },
     "BatchUseDetectorFind${Detector}": {
         "roi": [
             100,

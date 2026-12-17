@@ -1,7 +1,5 @@
 """Tests for tools/essence_filter/build_autoessence_tasks.py."""
 
-from __future__ import annotations
-
 import json
 import sys
 import unittest
@@ -11,12 +9,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_autoessence_tasks import (
     OCR_ROI,
+    build_choose_location,
+    build_region,
+    build_select_location,
     ocr_expected,
     parse_location_keys,
     resolve_locations,
     select_weapons,
     strip_choose_location,
     sync_anchor_list,
+    sync_teleport_reset_list,
     weapon_icon,
 )
 
@@ -57,6 +59,18 @@ var locationLevelToKey = map[string]string{
         message = str(ctx.exception)
         self.assertIn("map02_lv010", message)
         self.assertIn("locationLevelToKey", message)
+
+    def test_allow_missing_skips_unregistered_region(self):
+        resolved = resolve_locations(
+            [
+                {"name": "重度能量淤积点·枢纽区", "level_id": "map01_lv001"},
+                {"name": "重度能量淤积点·旧水坝", "level_id": "map02_lv011"},
+            ],
+            {"map01_lv001": "VFTheHub"},
+            {"global.region.TheHub"},
+            allow_missing=True,
+        )
+        self.assertEqual([key for key, _ in resolved], ["VFTheHub"])
 
 
 class OcrExpectedTest(unittest.TestCase):
@@ -150,10 +164,92 @@ class TextRewriteTest(unittest.TestCase):
         self.assertNotIn("WLSnowyForest", updated)
         self.assertEqual(updated.count("GotoTriggerPointSetAnchor"), 2)
 
+    def test_sync_teleport_reset_list_covers_every_location(self):
+        text = """{
+    "sub": [
+        "GotoTriggerPointSetAnchor_WLSisPainting"
+    ],
+    "nodes": [
+        "GotoTriggerPointMaybeTeleport_VFTheHub",
+        "GotoTriggerPointMaybeTeleport_WLSnowyForest"
+    ]
+}
+"""
+        updated = sync_teleport_reset_list(text, ["WLSisPainting", "VFTheHub", "WLSnowyForest"])
+        self.assertIn(
+            '"GotoTriggerPointMaybeTeleport_VFTheHub",\n'
+            '        "GotoTriggerPointMaybeTeleport_WLSisPainting",\n'
+            '        "GotoTriggerPointMaybeTeleport_WLSnowyForest"\n',
+            updated,
+        )
+        self.assertIn('"GotoTriggerPointSetAnchor_WLSisPainting"', updated)
+
 
 class SecondaryShapeTest(unittest.TestCase):
     def test_roi_is_720p(self):
         self.assertEqual(OCR_ROI, [43, 125, 904, 540])
+
+
+LOCATION = {
+    "slot2": [{"id": 2, "cn": "攻击", "tc": "攻擊", "en": "ATK", "jp": "攻撃力", "kr": "공격력"}],
+    "slot3": [{"id": 6, "cn": "强攻", "tc": "強攻", "en": "Assault", "jp": "強攻", "kr": "강공"}],
+}
+
+
+class EngraveTicketTest(unittest.TestCase):
+    def test_region_file_contains_ticket_switch_and_secondary(self):
+        options = build_region("VFTheHub", LOCATION)["option"]
+        self.assertEqual(
+            list(options),
+            ["AutoEssenceUseEngraveTicket_VFTheHub", "AutoEssenceLocationSecondary_VFTheHub"],
+        )
+
+    def test_switch_on_shows_affix_options(self):
+        switch = build_region("VFTheHub", LOCATION)["option"]["AutoEssenceUseEngraveTicket_VFTheHub"]
+        self.assertEqual(switch["type"], "switch")
+        self.assertEqual(switch["default_case"], "Yes")
+        yes, _ = switch["cases"]
+        self.assertEqual(
+            yes["option"],
+            ["AutoEssenceLocationSlot1", "AutoEssenceLocationSecondary_VFTheHub"],
+        )
+        # 开：不改动开始挑战前的流程，只把领取界面的刻写打开
+        self.assertNotIn("AutoEssenceClickEssenceStartPrepare", yes["pipeline_override"])
+        self.assertTrue(yes["pipeline_override"]["AutoEssenceChooseOverrideOn"]["enabled"])
+        self.assertFalse(yes["pipeline_override"]["AutoEssenceChooseOverrideOff"]["enabled"])
+
+    def test_switch_off_skips_engrave_check_and_claim(self):
+        switch = build_region("VFTheHub", LOCATION)["option"]["AutoEssenceUseEngraveTicket_VFTheHub"]
+        _, no = switch["cases"]
+        self.assertNotIn("option", no)
+        override = no["pipeline_override"]
+        self.assertEqual(
+            override["AutoEssenceClickEssenceStartPrepare"]["next"],
+            ["AutoEssenceClickEssenceStartButton"],
+        )
+        self.assertTrue(override["AutoEssenceChooseOverrideOff"]["enabled"])
+        self.assertFalse(override["AutoEssenceChooseOverrideOn"]["enabled"])
+        self.assertTrue(
+            override["AutoEssenceDismissWarningEngravePermitInsufficientContinue"]["enabled"]
+        )
+        self.assertFalse(
+            override["AutoEssenceDismissWarningEngravePermitInsufficientCancel"]["enabled"]
+        )
+
+    def test_region_case_points_at_ticket_switch(self):
+        select = build_select_location(["VFTheHub", "WLSnowyForest"])["option"]["AutoEssenceSelectLocation"]
+        self.assertEqual(
+            [case["option"] for case in select["cases"]],
+            [
+                ["AutoEssenceUseEngraveTicket_VFTheHub"],
+                ["AutoEssenceUseEngraveTicket_WLSnowyForest"],
+            ],
+        )
+
+    def test_random_mode_keeps_no_affix_options(self):
+        # 随机地区模式不配置词条，地区勾选 case 不注入任何子选项
+        choose = build_choose_location(["VFTheHub"])["option"]["AutoEssenceChooseLocation"]
+        self.assertNotIn("option", choose["cases"][0])
 
 
 if __name__ == "__main__":
