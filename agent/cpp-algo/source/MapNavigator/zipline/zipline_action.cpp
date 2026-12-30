@@ -478,8 +478,20 @@ Result AbandonZipline(Navigator* nav, const char* reason, const char* detail)
 {
     if (!nav->runtime_state.fixed_zipline_route.empty()) {
         HoldAndArmCameraAlign(nav);
-        LogError << "Fixed zipline route failed; stopping without fallback." << VAR(nav->runtime_state.fixed_zipline_route) << VAR(reason)
-                 << VAR(detail) << VAR(nav->session->current_node_idx);
+        const ZiplineRelayCounter& relay = nav->runtime_state.zipline_relay;
+        const auto fail_and_log = [&](const ZiplineStage stage, const ZiplineNodeRef& origin,
+                                      const std::optional<ZiplineNodeRef>& parked_on) {
+            LogError << "Fixed zipline route failed; stopping without fallback." << VAR(nav->runtime_state.fixed_zipline_route)
+                     << VAR(reason) << VAR(detail) << VAR(nav->session->current_node_idx) << VAR_AS(stage, StageName(stage))
+                     << VAR(parked_on.has_value()) << VAR(origin.has_world) << VAR(origin.x) << VAR(origin.y) << VAR(origin.height)
+                     << VAR(relay.pressed) << VAR(relay.required) << VAR(relay.awaiting_clear)
+                     << VAR(nav->runtime_state.zipline_relay_endpoint.has_value())
+                     << VAR(nav->session->current_path.size())
+                     << VAR(nav->position->valid) << VAR(nav->position->angle) << VAR(nav->position->zone_id);
+        };
+        const ZiplineRide& ride = nav->runtime_state.zipline_ride;
+        const auto under = ZiplineTowerUnderfoot(ride);
+        fail_and_log(ride.stage, under.value_or(ride.origin), under ? ride.parked_on : std::nullopt);
         Result result;
         result.request_failure = true;
         result.failure_reason = reason;
