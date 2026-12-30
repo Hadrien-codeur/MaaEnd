@@ -129,6 +129,7 @@ StageResult TickZiplineHop(ZiplineRide* ride, ZiplineIo* io);
 void MarkZiplineMountUnreachable(ZiplineRide* ride, const ZiplineHopPlan& plan);
 
 bool ZiplineOnTower(const ZiplineRide& ride);
+const char* StageName(ZiplineStage stage);
 std::optional<ZiplineNodeRef> ZiplineTowerUnderfoot(const ZiplineRide& ride);
 
 void RecordDismissedHop(ZiplineRide* ride);

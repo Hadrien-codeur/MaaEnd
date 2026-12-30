@@ -92,7 +92,7 @@ std::optional<ZiplineNodeRef> previous_wrong_tower_in_hop(const ZiplineRide& rid
     return rerouted->launches.back().reached;
 }
 
-const char* stage_name(ZiplineStage stage)
+const char* zipline_stage_label(ZiplineStage stage)
 {
     switch (stage) {
     case ZiplineStage::Idle:
@@ -157,7 +157,7 @@ void enter_stage(ZiplineRide* ride, ZiplineStage stage, std::chrono::steady_cloc
 {
     ride->stage = stage;
     ride->stage_entered_at = now;
-    LogInfo << "zipline/stage" << VAR_AS(StageName(stage), stage_name(stage)) << VAR_AS(returning_, ride->returning)
+    LogInfo << "zipline/stage" << VAR_AS(StageName(stage), zipline_stage_label(stage)) << VAR_AS(returning_, ride->returning)
             << VAR_AS(pitch_tier_, ride->pitch_tier) << VAR_AS(hop_retry_count_, ride->hop_retry_count);
 }
 
@@ -295,7 +295,7 @@ double residual_to_exit_aim(const ZiplineRide& ride)
 
 StageResult handoff(ZiplineRide* ride, std::chrono::steady_clock::time_point now)
 {
-    LogInfo << "zipline/handoff" << VAR_AS(StageName(stage_), stage_name(ride->stage))
+    LogInfo << "zipline/handoff" << VAR_AS(StageName(stage_), zipline_stage_label(ride->stage))
             << VAR_AS(pending_exit_.index(), static_cast<int>(ride->pending_exit.kind))
             << VAR_AS(parked_on_.has_value(), ride->parked_on.has_value()) << VAR_AS(StageElapsedMs(now), stage_elapsed_ms(*ride, now));
     StageResult exit = std::move(ride->pending_exit);
@@ -1001,6 +1001,11 @@ void SetZiplineRelayEndpoint(ZiplineRide* ride, const ZiplineNodeRef& endpoint)
     ride->landing.unknown_deadline.reset();
     enter_stage(ride, ZiplineStage::Riding, now);
     LogInfo << "zipline/relay_endpoint" << VAR(endpoint.x) << VAR(endpoint.y);
+}
+
+const char* StageName(ZiplineStage stage)
+{
+    return zipline_stage_label(stage);
 }
 
 // Mounting 不算在架上, 它正在判定是否已上架

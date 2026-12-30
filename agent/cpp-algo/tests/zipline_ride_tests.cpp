@@ -30,6 +30,7 @@ struct World final
     int yaw_turns = 0;
     bool mounted = true;
     mutable int observe_count = 0;
+    bool turn_available = true;
 
     ZiplineObservation Observe() const
     {
@@ -47,6 +48,9 @@ struct World final
 
     std::optional<double> TurnYaw(double delta)
     {
+        if (!turn_available) {
+            return std::nullopt;
+        }
         ++yaw_turns;
         if (fix) {
             fix->angle = NormalizeHeading(fix->angle + delta);
@@ -217,6 +221,37 @@ void TestSingleHop(bool continues)
     }
 }
 
+void TestDismountFailureUsesRelayEndpoint()
+{
+    const ZiplineNodeRef start { .level_id = "fixture", .world_x = 0, .world_z = 0, .has_world = true, .x = 100, .y = 100, .height = 280 };
+    const ZiplineNodeRef end { .level_id = "fixture", .world_x = 1, .world_z = 1, .has_world = true, .x = 140, .y = 140, .height = 280 };
+    ZiplineRide ride;
+    World world;
+    const ZiplineHopPlan plan { .mount = start, .landing = end, .exit_aim = ZiplineMountSpot { .x = 160, .y = 100 },
+                                .relay_hops = 2, .dismount_heading = 45.0 };
+    Launch(ride, world, plan);
+    SetZiplineRelayEndpoint(&ride, end);
+    world.Stand(end, 20.0);
+    world.turn_available = false;
+    ZiplineIo io;
+    ride.parked_on = end;
+    SetZiplineRelayEndpoint(&ride, end);
+    const auto finish_at = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+    ride.landing.minimap_back_at = finish_at - std::chrono::seconds(1);
+    ride.last_fix = *world.fix;
+    for (int tick = 0; tick < 60; ++tick) {
+        const StageResult result = TickZiplineHop(&ride, &io);
+        if (result.kind == StageResultKind::ChainAbandoned) {
+            Check(!world.dismounts && std::string_view(result.chain_abandoned.reason) == "zipline/dismount/heading_turn_rejected",
+                  "failed dismount turn must abandon before dismounting");
+            Check(ride.parked_on && SameTower(*ride.parked_on, end), "failed dismount must retain the actual relay endpoint");
+            return;
+        }
+        Check(result.kind != StageResultKind::HopCompleted, "failed dismount must not report landed");
+    }
+    throw std::runtime_error("failed dismount turn was not reported");
+}
+
 } // namespace
 
 int main()
@@ -225,6 +260,7 @@ int main()
         TestSegmentHandoff();
         TestSingleHop(true);
         TestSingleHop(false);
+        TestDismountFailureUsesRelayEndpoint();
         std::cout << "Zipline segment handoff and single-hop regressions passed.\n";
         return 0;
     }
