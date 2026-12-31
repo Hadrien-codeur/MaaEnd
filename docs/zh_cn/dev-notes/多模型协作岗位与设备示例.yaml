@@ -1,0 +1,48 @@
+# 设计样例，没有运行时读取。设备别名与岗位分配按项目调整。
+schema_version: 1
+project: maaend
+control:
+  transport: feishu
+  gateway: unassigned
+  group_commands_enabled: false
+  base_sync_enabled: false
+  session_policy: original_desktop
+  on_unavailable: block
+  allow_implicit_new_session: false
+  allow_automatic_failover: false
+devices:
+  office:
+    roots:
+      main: MAAEND_OFFICE_ROOT
+    clients:
+      codex: {surface: desktop, resume: unverified, create: unverified}
+      dsh: {surface: desktop, resume: unverified, create: unverified}
+      claude: {surface: desktop, resume: unverified, create: unverified}
+      antigravity: {surface: desktop, resume: unverified, create: unverified}
+  home:
+    roots:
+      main: MAAEND_HOME_ROOT
+    clients:
+      codex: {surface: desktop, resume: unverified, create: unverified}
+      dsh: {surface: desktop, resume: unverified, create: unverified}
+roles:
+  plan:
+    device: office
+    client: codex
+    workspace: main
+    scope: planning
+  implement:
+    device: office
+    client: dsh
+    workspace: main
+    scope: approved_change
+  review:
+    device: office
+    client: claude
+    workspace: main
+    scope: read_only
+  test:
+    device: office
+    client: antigravity
+    workspace: main
+    scope: read_only
